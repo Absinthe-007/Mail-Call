@@ -538,7 +538,19 @@ function webSetup(){
  $('linkgo').onclick=()=>{if(DS.link($('linkin').value))$('linkin').value=''};
  $('unlink').onclick=e=>{if(e.target.dataset.sure){DS.forget();e.target.dataset.sure='';e.target.textContent='Unlink this device'}else{e.target.dataset.sure=1;e.target.textContent='Tap again to unlink'}};
  $('privacy').textContent='Your log is kept on this device and in your own Google Drive, never on GitHub. Serial numbers, photos and receipts stay private to you.';
- if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+ if('serviceWorker' in navigator&&location.protocol==='https:'){
+  // Auto-update: look for a new version every 15 minutes and whenever the app comes back to the screen.
+  // A new version reloads the app by itself; if a form is open it waits until you close it, so nothing you're typing is lost.
+  const hadSW=!!navigator.serviceWorker.controller;let pend=false,done=false;
+  const apply=()=>{if(done)return;if($('dlg').open){pend=true;return}done=true;try{sessionStorage.setItem('mcUpdated','1')}catch(e){}location.reload()};
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadSW)apply()});
+  $('dlg').addEventListener('close',()=>{if(pend)setTimeout(apply,300)});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+   const chk=()=>{if(navigator.onLine!==false)reg.update().catch(()=>{})};
+   setInterval(chk,15*60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('online',chk);
+  }).catch(()=>{});
+  try{if(sessionStorage.getItem('mcUpdated')){sessionStorage.removeItem('mcUpdated');setTimeout(()=>toast('Mail Call updated to the newest version'),800)}}catch(e){}
+ }
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
  let deferred=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').hidden=false});
  $('install').onclick=async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('install').hidden=true};
