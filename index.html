@@ -16,6 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+[hidden]{display:none!important}
 :root{--bg:#171a12;--panel:#22271a;--panel2:#2b3121;--ink:#ebe6d3;--mute:#b4ad94;--line:#3b4330;--tan:#c9b48a;--green:#9db267;--red:#e0352b;--redbtn:#b8261e;--olive:#34402a}
 *{box-sizing:border-box;min-width:0}
 html{color-scheme:dark}
@@ -159,7 +160,7 @@ footer{font-size:14px;color:var(--mute);padding-top:24px}
     <input id="q" type="search" placeholder="Search this tab" aria-label="Search this tab">
     <span id="sync" class="status">Loading your log…</span>
   </div>
-  <section id="linkp" class="cal" hidden><h2>Link this device to your Google Drive</h2><p class="note">Open the setup link from your Mail Call email on this device, or paste it here. Each phone, tablet and computer links once.</p><div class="bar"><input id="linkin" type="url" autocomplete="off" placeholder="Paste your setup link" aria-label="Setup link"><button id="linkgo" class="pri" type="button">Link this device</button></div></section>
+  <section id="linkp" class="cal" hidden><h2 id="linkh">Link this device to your Google Drive</h2><p class="note" id="linkn">Open the setup link from your Mail Call email on this device, or paste it here. Each phone, tablet and computer links once.</p><div class="bar"><input id="linkin" type="url" autocomplete="off" placeholder="Paste your setup link" aria-label="Setup link"><button id="linkgo" class="pri" type="button">Link this device</button></div></section>
   <div id="view"></div>
   <footer>
     <div class="bar">
@@ -508,8 +509,9 @@ function syncStatus(){if(!WEB||!L.st)return;const n=L.changes();let m;
  else if(navigator.onLine===false)m=n?`Offline · ${n} change${n>1?'s':''} will sync when you’re online`:'Offline · everything is saved on this device';
  else if(DS.err)m='Couldn’t sync: '+DS.err;
  else m=n?`${n} change${n>1?'s':''} waiting to sync`:DS.last?'Synced with your Google Drive at '+new Date(DS.last).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Linked to your Google Drive';
- $('sync').textContent=m+(L.mem?' · this browser can’t keep your log, so stay online while you work':'');$('linkp').hidden=!!DS.cfg;$('unlink').hidden=!DS.cfg}
-const DS={cfg:null,busy:false,t:null,last:0,err:'',again:false,
+ $('sync').textContent=m+(L.mem?' · this browser can’t keep your log, so stay online while you work':'');$('linkp').hidden=!!DS.cfg&&!DS.lost;$('unlink').hidden=!DS.cfg;
+ if(DS.lost){$('linkh').textContent='This device lost its link to your Google Drive';$('linkn').textContent='Your log is still saved on this device. Open the setup link from your Mail Call email again, or paste it here, to start syncing again.'}}
+const DS={cfg:null,busy:false,t:null,last:0,err:'',again:false,lost:false,
  init(){try{this.cfg=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){}
   if(/setup=/.test(location.hash||'')){this.link(location.hash);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
   addEventListener('online',()=>this.now());addEventListener('offline',syncStatus);
@@ -517,7 +519,7 @@ const DS={cfg:null,busy:false,t:null,last:0,err:'',again:false,
   setInterval(()=>this.now(),90000);syncStatus();this.now()},
  link(str){const m=String(str||'').match(/setup=([A-Za-z0-9_-]+)/);let ok=false;
   if(m){try{const o=JSON.parse(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')));
-   if(/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(o.u)&&typeof o.k==='string'&&/^[A-Za-z0-9]{24,}$/.test(o.k)){this.cfg={u:o.u,k:o.k};ok=true;try{localStorage.setItem(SK,JSON.stringify(this.cfg))}catch(e){}}}catch(e){}}
+   if(/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(o.u)&&typeof o.k==='string'&&/^[A-Za-z0-9]{24,}$/.test(o.k)){this.cfg={u:o.u,k:o.k};this.lost=false;ok=true;try{localStorage.setItem(SK,JSON.stringify(this.cfg))}catch(e){}}}catch(e){}}
   toast(ok?'This device is linked to your Google Drive':'That setup link doesn’t look right');syncStatus();if(ok)this.now();return ok},
  forget(){this.cfg=null;try{localStorage.removeItem(SK)}catch(e){}syncStatus()},
  soon(){if(!WEB)return;syncStatus();clearTimeout(this.t);this.t=setTimeout(()=>this.now(),1500)},
@@ -526,8 +528,8 @@ const DS={cfg:null,busy:false,t:null,last:0,err:'',again:false,
  async now(){if(!WEB||!this.cfg||!L.st)return;if(this.busy){this.again=true;return}if(navigator.onLine===false){syncStatus();return}
   this.busy=true;syncStatus();const sent=Date.now();
   try{const o=await this.call({op:'sync',state:{records:L.st.records,tombs:L.st.tombs}});
-   L.merge(L.st,o.state||{});L.st.lastSaved=sent;this.last=Date.now();this.err='';L.persist();L.emitAll()}
-  catch(e){this.err=String(e&&e.message||e)}
+   L.merge(L.st,o.state||{});L.st.lastSaved=sent;this.last=Date.now();this.err='';this.lost=false;L.persist();L.emitAll()}
+  catch(e){this.err=String(e&&e.message||e);if(/isn’t linked|setup link|sync refused/.test(this.err))this.lost=true}
   finally{this.busy=false;syncStatus();if(this.again){this.again=false;this.soon()}}},
  async upload(file,kind){if(!this.cfg)throw new Error('link this device to your Google Drive first');if(navigator.onLine===false)throw new Error('you’re offline, so add it when you’re back online');
   const img=/^image\//.test(file.type)&&!/gif|svg/.test(file.type);const big=img?await shrink(file,2000,.85):file;
