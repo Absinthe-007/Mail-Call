@@ -77,6 +77,8 @@ main{padding-block:18px 60px}
 .ao{display:grid;grid-template-columns:minmax(0,1fr) 7em 7.5em;gap:8px;align-items:center}
 .ao input{min-height:38px;padding:4px 8px;text-align:end}
 .ao span:nth-child(2){color:var(--mute)}
+.gsum{margin-top:10px;display:grid;gap:8px;font-size:15px}
+.gsum>.acc{margin-top:0}
 .ao.base{border-bottom:1px dashed var(--line);padding-bottom:6px}
 .ao.tot{border-top:1px solid var(--line);padding-top:6px;font-weight:700}
 .ao.tot span:last-child{text-align:end;font-size:18px;color:#f1ead4}
@@ -148,7 +150,7 @@ footer{font-size:14px;color:var(--mute);padding-top:24px}
     </div>
     <a id="lowBanner" class="lowban" href="#ammo" hidden aria-live="polite"></a>
     <nav id="tabs">
-      <a href="#firearms">Firearms</a><a href="#addons">Scopes &amp; accessories</a><a href="#ammo">Ammo</a><a href="#cleaning">Cleaning</a><a href="#locations">Locations</a><a href="#receipts">Receipts</a>
+      <a href="#firearms">Firearms</a><a href="#scopes">Scopes</a><a href="#addons">Accessories</a><a href="#ammo">Ammo</a><a href="#cleaning">Cleaning</a><a href="#targets">Targets</a><a href="#locations">Locations</a><a href="#receipts">Receipts</a>
     </nav>
   </div>
 </header>
@@ -192,11 +194,24 @@ const S={
   ['serial','Serial number','text'],['acquired','Date acquired','date'],['from','Bought from (store, FFL or person)','text'],
   ['price','Price paid','number'],['rounds','Round count','number'],['lastCleaned','Last cleaned','date'],...LOC,
   ['photos','Photos','photos'],['receiptId','Receipt','receipt'],['notes','Notes','textarea']]},
- gear:{noun:'scope or accessory',col:'gear',fields:[
+ gear:{noun:'accessory',col:'gear',grp:'acc',fields:[
   ['name','Item','text'],['brand','Brand','text'],
-  ['cat','Category','select',['Optic','Laser / light','Magazine / loader','Sling','Grip / stock','Trigger','Muzzle device','Holster','Tool','Case / storage','Ammo storage','Target / camera','Other']],
+  ['cat','Category','select',['Laser / light','Magazine / loader','Sling','Grip / stock','Trigger','Muzzle device','Holster','Tool','Case / storage','Ammo storage','Target camera / tripod','Other']],
   ['fits','Goes on','firearm'],['serial','Serial number','text'],['price','Price paid','number'],['qty','Quantity','number'],['store','Store','text'],
   ['date','Date bought','date'],['status','Status','select',['Ordered','Shipped','Received','Installed']],...LOC,
+  ['photos','Photos','photos'],['receiptId','Receipt','receipt'],['notes','Notes','textarea']]},
+ scopes:{noun:'scope',col:'gear',grp:'scope',fields:[
+  ['name','Scope or optic','text'],['brand','Brand','text'],
+  ['cat','Type','select',['Optic','Rifle scope','LPVO','Red dot','Holographic','Prism','Magnifier','Thermal / night vision','Iron sights','Other']],
+  ['power','Magnification (1x, 1-6x, 3-9x…)','text'],['reticle','Reticle','text'],['mount','Mount or rings','text'],
+  ['fits','Mounted on','firearm'],['serial','Serial number','text'],['zero','Zero (distance, ammo)','text'],['price','Price paid','number'],['store','Store','text'],
+  ['date','Date bought','date'],['status','Status','select',['Ordered','Shipped','Received','Mounted','Zeroed']],...LOC,
+  ['photos','Photos','photos'],['receiptId','Receipt','receipt'],['notes','Notes','textarea']]},
+ targets:{noun:'target',col:'gear',grp:'target',fields:[
+  ['name','Target','text'],['brand','Brand','text'],
+  ['cat','Type','select',['Paper','Steel','Reactive / splatter','Self-healing','Foam / 3D','Clay','Stand or frame','Target holder','Other']],
+  ['size','Size','text'],['qty','Quantity on hand','number'],['price','Price paid','number'],['store','Store','text'],
+  ['date','Date bought','date'],['status','Status','select',['Ordered','Shipped','Received','Running low','Used up']],...LOC,
   ['photos','Photos','photos'],['receiptId','Receipt','receipt'],['notes','Notes','textarea']]},
  ammo:{noun:'ammo',col:'ammo',fields:[
   ['caliber','Caliber','text'],['brand','Brand','text'],['line','Product line','text'],['grain','Grain','number'],
@@ -215,8 +230,11 @@ const S={
   ['subtotal','Subtotal','number'],['shipping','Shipping','number'],['tax','Tax','number'],['total','Total','number'],
   ['file','Receipt file (photo or PDF)','file','image/*,application/pdf'],['items','Items (one per line)','textarea'],['notes','Notes','textarea']]}
 };
-const TABS={firearms:'firearms',addons:'gear',ammo:'ammo',cleaning:'cleaning',locations:'',receipts:'receipts'};
-const KLAB={firearms:'Firearm',gear:'Accessory',ammo:'Ammo',cleaning:'Cleaning'};
+const TABS={firearms:'firearms',scopes:'scopes',addons:'gear',ammo:'ammo',cleaning:'cleaning',targets:'targets',locations:'',receipts:'receipts'};
+const KLAB={firearms:'Firearm',scopes:'Scope',gear:'Accessory',targets:'Target',ammo:'Ammo',cleaning:'Cleaning'};
+const grpOf=o=>o.grp||(o.cat==='Optic'?'scope':'acc');
+const kOf=(k,o)=>k!=='gear'?k:({scope:'scopes',target:'targets'}[grpOf(o)]||'gear');
+const inK=(k,o)=>S[k].col!=='gear'||kOf('gear',o)===k;
 const STORED=['firearms','gear','ammo','cleaning'];
 const D={firearms:[],ammo:[],gear:[],cleaning:[],receipts:[]};
 const loaded={};
@@ -274,7 +292,7 @@ function render(){
  stats();
  const q=$('q').value.trim().toLowerCase();
  if(tab==='locations'){$('view').innerHTML=locView(q);return}
- const k=TABS[tab],rows=D[k].filter(o=>match(o,q));
+ const k=TABS[tab],rows=D[S[k].col].filter(o=>inK(k,o)&&match(o,q));
  let h='';
  if(k==='ammo'&&(D.ammo.length||D.firearms.some(g=>g.caliber))){
   const by=calTotals();
@@ -284,7 +302,7 @@ function render(){
   const tp=Object.values(sp).reduce((t,v)=>t+v.paid,0),tb=Object.values(sp).reduce((t,v)=>t+v.bought,0);
   h+=`<section class="spend"><h2>Ammo spending</h2><div class="srow hd"><span>Caliber</span><span>Rounds bought</span><span>Spent</span><span>Per round</span></div>${Object.values(sp).sort((a,b)=>b.paid-a.paid).map(v=>`<div class="srow"><span>${esc(v.label)}</span><span>${v.bought.toLocaleString()}</span><span>${money(v.paid)||'$0.00'}</span><span>${v.bought&&v.paid?pr(v.paid/v.bought):''}</span></div>`).join('')}<div class="srow tot"><span>All ammo</span><span>${tb.toLocaleString()}</span><span>${money(tp)||'$0.00'}</span><span>${tb&&tp?pr(tp/tb):''}</span></div></section>`;
  }
- if(!loaded[k]){h+=`<div class="empty">Loading…</div>`}
+ if(!loaded[S[k].col]){h+=`<div class="empty">Loading…</div>`}
  else if(!rows.length){h+=`<div class="empty">${q?'Nothing matches that search.':k==='firearms'?'No firearms logged yet. Add each gun with its serial number, photos and where it’s stored. Serial numbers stay private to you.':`No ${S[k].noun} entries yet. Tap “Add ${S[k].noun}” to start.`}</div>`}
  else h+=`<div class="list">${rows.sort((a,b)=>String(b.date||b.acquired||'').localeCompare(String(a.date||a.acquired||''))).map(o=>card(k,o)).join('')}</div>`;
  $('view').innerHTML=h;
@@ -297,7 +315,7 @@ function locView(q){
  if(!f.length)return `<div class="empty">${q?'Nothing matches that search.':'Nothing logged yet.'}</div>`;
  const NO='No location yet',g={};for(const x of f){const L=String(x.o.location||'').trim()||NO;(g[L]=g[L]||[]).push(x)}
  const keys=Object.keys(g).sort((a,b)=>a===NO?1:b===NO?-1:a.localeCompare(b));
- return `<p class="note">Everything you've logged, by where it's stored. Tap an item to set or change its location and drawer.</p><div class="locs">${keys.map(L=>`<section class="loc"><h2>${esc(L)}<small>${g[L].length} item${g[L].length>1?'s':''}</small></h2>${g[L].sort((a,b)=>String(a.o.spot||'').localeCompare(String(b.o.spot||''),undefined,{numeric:true})).map(x=>`<button type="button" class="lrow" data-k="${x.k}" data-edit="${esc(x.o.id)}"><span class="kind">${KLAB[x.k]}</span><span>${esc(x.label)}</span><span>${esc(x.o.spot||'')}</span></button>`).join('')}</section>`).join('')}</div>`;
+ return `<p class="note">Everything you've logged, by where it's stored. Tap an item to set or change its location and drawer.</p><div class="locs">${keys.map(L=>`<section class="loc"><h2>${esc(L)}<small>${g[L].length} item${g[L].length>1?'s':''}</small></h2>${g[L].sort((a,b)=>String(a.o.spot||'').localeCompare(String(b.o.spot||''),undefined,{numeric:true})).map(x=>`<button type="button" class="lrow" data-k="${kOf(x.k,x.o)}" data-edit="${esc(x.o.id)}"><span class="kind">${KLAB[kOf(x.k,x.o)]}</span><span>${esc(x.label)}</span><span>${esc(x.o.spot||'')}</span></button>`).join('')}</section>`).join('')}</div>`;
 }
 
 function card(k,o){
@@ -307,17 +325,26 @@ function card(k,o){
   title=gunName(o.id);
   meta=[o.name&&(o.make||o.model)?`<span><b>${esc([o.make,o.model].filter(Boolean).join(' '))}</b></span>`:'',o.kind?`<span>${esc(o.kind)}</span>`:'',o.caliber?`<span><b>${esc(o.caliber)}</b></span>`:'',o.serial?`<span>Serial <b>${esc(o.serial)}</b></span>`:'',
    `<span>Rounds <b>${num(o.rounds).toLocaleString()}</b></span>`,o.lastCleaned?`<span>Cleaned ${fmtDate(o.lastCleaned)}</span>`:'',o.acquired?`<span>Got ${fmtDate(o.acquired)}</span>`:'',o.from?`<span>From ${esc(o.from)}</span>`:'',o.price?`<span>${money(o.price)}</span>`:'',where(o),rec];
-  const ad=D.gear.filter(x=>x.fits===o.id).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
-  const sum=ad.reduce((t,x)=>t+num(x.price)*(num(x.qty)||1),0),all=num(o.price)+sum;
-  extra=picStrip(o)+`<details class="acc" data-acc="${esc(o.id)}"${openAcc.has(o.id)?' open':''}><summary>Accessories (${ad.length}) · <b>${money(all)||'$0.00'}</b> in this gun</summary><div class="in"><div class="ao base"><span>Base price of the gun</span><span>${o.acquired?fmtDate(o.acquired):''}</span><input type="number" step="any" inputmode="decimal" aria-label="Base price" data-base="${esc(o.id)}" value="${o.price??''}" placeholder="0.00"></div>${ad.map(x=>`<div class="ao"><span>${esc(x.name||'Accessory')}${num(x.qty)>1?' × '+num(x.qty):''}${x.serial?' · SN '+esc(x.serial):''}</span><span>${x.date?fmtDate(x.date):''}</span><input type="number" step="any" inputmode="decimal" aria-label="Price of ${esc(x.name||'accessory')}" data-price="${esc(x.id)}" value="${x.price??''}" placeholder="0.00"></div>`).join('')||'<div class="note">No accessories on this gun yet.</div>'}<div class="ao tot"><span>Total in this gun</span><span></span><span>${money(all)||'$0.00'}</span></div><button type="button" class="ghost" data-addon="${esc(o.id)}">Add accessory</button></div></details>`;
+  const on=g=>D.gear.filter(x=>x.fits===o.id&&grpOf(x)===g).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+  const sc=on('scope'),ac=on('acc'),tot=l=>l.reduce((t,x)=>t+num(x.price)*(num(x.qty)||1),0),all=num(o.price)+tot(sc)+tot(ac);
+  const blk=(l,kk,lab,one,none,btn)=>{const key=o.id+':'+kk;return `<details class="acc" data-acc="${esc(key)}"${openAcc.has(key)?' open':''}><summary>${lab} (${l.length}) · <b>${money(tot(l))||'$0.00'}</b></summary><div class="in">${l.map(x=>`<div class="ao"><span>${esc(x.name||one)}${num(x.qty)>1?' × '+num(x.qty):''}${x.serial?' · SN '+esc(x.serial):''}</span><span>${x.date?fmtDate(x.date):''}</span><input type="number" step="any" inputmode="decimal" aria-label="Price of ${esc(x.name||one)}" data-price="${esc(x.id)}" value="${x.price??''}" placeholder="0.00"></div>`).join('')||`<div class="note">${none}</div>`}<button type="button" class="ghost" data-addon="${esc(o.id)}" data-kind="${kk}">${btn}</button></div></details>`};
+  extra=picStrip(o)+`<div class="gsum"><div class="ao base"><span>Base price of the gun</span><span>${o.acquired?fmtDate(o.acquired):''}</span><input type="number" step="any" inputmode="decimal" aria-label="Base price" data-base="${esc(o.id)}" value="${o.price??''}" placeholder="0.00"></div>${blk(sc,'scopes','Scopes','Scope','No scope on this gun yet.','Add scope')}${blk(ac,'gear','Accessories','Accessory','No accessories on this gun yet.','Add accessory')}<div class="ao tot"><span>Total in this gun</span><span></span><span>${money(all)||'$0.00'}</span></div></div>`;
   acts=`<button class="pri" data-shots="${esc(o.id)}">Log shots</button><button class="ghost" data-clean="${esc(o.id)}">Cleaned today</button>`+acts;
  }else if(k==='ammo'){
   title=[o.caliber,o.brand].filter(Boolean).join(' · ')||'Ammo';
   const lowK=new Set(lows().map(l=>l.k));
   meta=[lowK.has(ckey(o.caliber))?'<span class="tag low">Time to reorder</span>':'',o.line?`<span>${esc(o.line)}</span>`:'',o.grain?`<span>${esc(o.grain)} gr</span>`:'',o.bullet?`<span>${esc(o.bullet)}</span>`:'',`<span><b>${num(o.qty).toLocaleString()}</b> rounds on hand</span>`,ammoBought(o)?`<span>${ammoBought(o).toLocaleString()} bought</span>`:'',ammoPaid(o)?`<span>Paid <b>${money(ammoPaid(o))}</b></span>`:'',perRound(o)?`<span><b>${pr(perRound(o))}</b> a round</span>`:'',o.costBox?`<span>${money(o.costBox)} a box</span>`:'',o.store?`<span>From <b>${esc(o.store)}</b></span>`:'',o.date?`<span>${fmtDate(o.date)}</span>`:'',stTag(o.status),where(o),o.receiptId?`<span>Receipt: <b>${esc(recName(o.receiptId))}</b>${recLink(o.receiptId)}</span>`:''];
  }else if(k==='gear'){
-  title=o.name||'Add-on';
+  title=o.name||'Accessory';
   meta=[o.brand?`<span>${esc(o.brand)}</span>`:'',o.cat?`<span>${esc(o.cat)}</span>`:'',o.fits?`<span>Goes on <b>${esc(gunName(o.fits))}</b></span>`:'',o.serial?`<span>Serial <b>${esc(o.serial)}</b></span>`:'',o.price?`<span><b>${money(o.price)}</b>${num(o.qty)>1?' × '+num(o.qty):''}</span>`:'',o.store?`<span>${esc(o.store)}</span>`:'',o.date?`<span>${fmtDate(o.date)}</span>`:'',stTag(o.status),where(o),rec];
+  extra=picStrip(o);
+ }else if(k==='scopes'){
+  title=o.name||'Scope';
+  meta=[o.brand?`<span>${esc(o.brand)}</span>`:'',o.cat?`<span>${esc(o.cat)}</span>`:'',o.power?`<span><b>${esc(o.power)}</b></span>`:'',o.reticle?`<span>Reticle ${esc(o.reticle)}</span>`:'',o.fits?`<span>Mounted on <b>${esc(gunName(o.fits))}</b></span>`:'',o.mount?`<span>${esc(o.mount)}</span>`:'',o.serial?`<span>Serial <b>${esc(o.serial)}</b></span>`:'',o.zero?`<span>Zero ${esc(o.zero)}</span>`:'',o.price?`<span><b>${money(o.price)}</b></span>`:'',o.store?`<span>${esc(o.store)}</span>`:'',o.date?`<span>${fmtDate(o.date)}</span>`:'',stTag(o.status),where(o),rec];
+  extra=picStrip(o);
+ }else if(k==='targets'){
+  title=o.name||'Target';
+  meta=[o.brand?`<span>${esc(o.brand)}</span>`:'',o.cat?`<span>${esc(o.cat)}</span>`:'',o.size?`<span>${esc(o.size)}</span>`:'',o.qty!=null&&o.qty!==''?`<span><b>${num(o.qty).toLocaleString()}</b> on hand</span>`:'',o.price?`<span><b>${money(o.price)}</b></span>`:'',o.store?`<span>${esc(o.store)}</span>`:'',o.date?`<span>${fmtDate(o.date)}</span>`:'',stTag(o.status),where(o),rec];
   extra=picStrip(o);
  }else if(k==='cleaning'){
   title=o.name||'Cleaning supply';
@@ -334,7 +361,7 @@ $('view').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.edit)openForm(b.dataset.k||TABS[tab],b.dataset.edit);
  if(b.dataset.shots)openShots(b.dataset.shots);
- if(b.dataset.addon)openForm('gear',null,{fits:b.dataset.addon,date:today(),status:'Received'});
+ if(b.dataset.addon)openForm(b.dataset.kind||'gear',null,{fits:b.dataset.addon,date:today(),status:'Received'});
  if(b.dataset.clean)save('firearms',b.dataset.clean,{lastCleaned:today()},'Marked cleaned today');
  if(b.id==='setAlerts')openAlerts();
 });
@@ -350,7 +377,7 @@ function fieldHtml([key,lab,type,extra],o){
  const v=o[key]??'',id='f_'+key,full=type==='textarea'||type==='file'||type==='photos'?'full':'';
  let inp;
  if(type==='textarea')inp=`<textarea id="${id}" name="${key}">${esc(v)}</textarea>`;
- else if(type==='select')inp=`<select id="${id}" name="${key}"><option value=""></option>${opts(extra.map(x=>[x,x]),v)}</select>`;
+ else if(type==='select')inp=`<select id="${id}" name="${key}"><option value=""></option>${opts((v&&!extra.includes(v)?[...extra,v]:extra).map(x=>[x,x]),v)}</select>`;
  else if(type==='receipt')inp=`<select id="${id}" name="${key}"><option value="">None</option>${opts(D.receipts.map(r=>[r.id,recName(r.id)+(r.date?' · '+r.date:'')]),v)}</select>`;
  else if(type==='firearm'){const cs=goesCats();inp=`<select id="${id}" name="${key}" data-goes="1"><option value="">Not on anything yet</option>${D.firearms.length?`<optgroup label="Firearms">${opts(D.firearms.map(g=>[g.id,gunName(g.id)]),v)}</optgroup>`:''}${cs.length?`<optgroup label="Your categories">${opts(cs.map(c=>['cat:'+c,c]),v)}</optgroup>`:''}<option value="__new">Add a category…</option></select><input id="${id}_new" autocomplete="off" placeholder="New category, like Range bag or All 9mm pistols" aria-label="New category name" hidden style="margin-top:6px">`}
  else if(type==='loc')inp=`<input id="${id}" name="${key}" list="locList" autocomplete="off" value="${esc(v)}">`;
@@ -360,14 +387,14 @@ function fieldHtml([key,lab,type,extra],o){
  return `<label class="${full}"><span>${esc(lab)}</span>${inp}</label>`;
 }
 function openForm(k,id,pre){
- const o=pre&&!id?pre:(id?{...(D[k].find(x=>x.id===id)||{}),...(pre||{})}:{});
+ const o=pre&&!id?pre:(id?{...(D[S[k].col].find(x=>x.id===id)||{}),...(pre||{})}:{});
  dlgState={mode:'form',k,id:id||null};
  $('frm').innerHTML=`<h2>${id?'Edit':'Add'} ${esc(S[k].noun)}</h2><datalist id="locList">${allLocs().map(l=>`<option value="${esc(l)}">`).join('')}</datalist><div class="grid2">${S[k].fields.map(f=>fieldHtml(f,o)).join('')}</div><p id="ferr" class="note"></p><div class="dlgacts">${id?'<button type="button" class="del" id="fdel">Delete</button>':''}<button type="button" class="ghost" id="fcancel">Cancel</button><button class="pri" id="fsave">Save</button></div>`;
  $('fcancel').onclick=closeDlg;
  if(id)$('fdel').onclick=e=>{if(e.target.dataset.sure){del(k,id);closeDlg()}else{e.target.dataset.sure=1;e.target.textContent='Tap again to delete'}};
  $('frm').onsubmit=async ev=>{ev.preventDefault();$('fsave').disabled=true;$('ferr').textContent='';
   try{
-   const out={},cur=id?D[k].find(x=>x.id===id)||{}:{};
+   const out={},cur=id?D[S[k].col].find(x=>x.id===id)||{}:{};
    for(const [key,,type] of S[k].fields){
     const el=$('f_'+key);
     if(type==='file'){
@@ -386,6 +413,7 @@ function openForm(k,id,pre){
     if(type==='firearm'&&el.value==='__new'){const n=$('f_'+key+'_new').value.trim().replace(/\s+/g,' ').slice(0,60);out[key]=n?'cat:'+n:'';continue}
     out[key]=type==='number'?(el.value===''?null:num(el.value)):el.value.trim();
    }
+   if(S[k].grp)out.grp=S[k].grp;
    await save(k,id,out,id?'Saved':'Added');closeDlg();
   }catch(err){$('ferr').textContent='That didn’t save: '+(err?.message||'try again');$('fsave').disabled=false}
  };
@@ -426,12 +454,12 @@ $('dlg').addEventListener('close',()=>{dlgState=null;render()});
 async function save(k,id,patch,msg){
  if(!db)throw new Error('your log isn’t connected yet');
  const col=db.collection(S[k].col),now=Date.now();
- if(id){const cur=D[k].find(x=>x.id===id)||{};const{id:_,...rest}=cur;const body={...rest,...patch,updated:now};for(const x in body)if(body[x]===null)delete body[x];await col.doc(id).set(body)}
+ if(id){const cur=D[S[k].col].find(x=>x.id===id)||{};const{id:_,...rest}=cur;const body={...rest,...patch,updated:now};for(const x in body)if(body[x]===null)delete body[x];await col.doc(id).set(body)}
  else{const body={...patch,created:now,updated:now};for(const x in body)if(body[x]===null||body[x]===''||(Array.isArray(body[x])&&!body[x].length))delete body[x];await col.add(body)}
  if(msg)toast(msg);
 }
 async function del(k,id){
- const cur=D[k].find(x=>x.id===id);if(!cur||!db)return;const{id:_,...body}=cur;
+ const cur=D[S[k].col].find(x=>x.id===id);if(!cur||!db)return;const{id:_,...body}=cur;
  try{await db.collection(S[k].col).doc(id).delete();lastDel={k,id,body};toast('Deleted',true)}catch(e){toast('That didn’t delete. Try again.')}
 }
 let tt;
@@ -441,7 +469,7 @@ $('tundo').onclick=async()=>{if(!lastDel)return;const{k,id,body}=lastDel;lastDel
 function backup(){return JSON.stringify({app:'mail-call',exported:new Date().toISOString(),...D,alerts:alertCfg},null,2)}
 function csv(){const lines=[['Section','Name','Brand / make','Model / line / type','Caliber','Serial','Qty / rounds','Price','Store / from','Date','Status','Location','Drawer / slot','Goes on','Order']];
  for(const g of D.firearms)lines.push(['Firearm',g.name,g.make,g.model,g.caliber,g.serial,g.rounds,g.price,g.from,g.acquired,'',g.location,g.spot,'',recName(g.receiptId)]);
- for(const x of D.gear)lines.push(['Scope / add-on',x.name,x.brand,x.cat,'',x.serial,x.qty,x.price,x.store,x.date,x.status,x.location,x.spot,gunName(x.fits),recName(x.receiptId)]);
+ for(const x of D.gear)lines.push([({scope:'Scope',target:'Target'}[grpOf(x)]||'Accessory'),x.name,x.brand,x.cat,'',x.serial,x.qty,x.price,x.store,x.date,x.status,x.location,x.spot,gunName(x.fits),recName(x.receiptId)]);
  for(const a of D.ammo)lines.push(['Ammo',a.line,a.brand,a.grain?a.grain+' gr':'',a.caliber,'',a.qty,ammoPaid(a)||a.costBox,a.store,a.date,a.status,a.location,a.spot,'',recName(a.receiptId)]);
  for(const c of D.cleaning)lines.push(['Cleaning',c.name,c.brand,c.kind,'','',[c.qty,c.unit].filter(Boolean).join(' '),c.price,c.store,c.date,c.status,c.location,c.spot,'',recName(c.receiptId)]);
  for(const r of D.receipts)lines.push(['Receipt',r.store,'','','','',(r.items||'').split('\n').filter(Boolean).length,r.total,r.store,r.date,'','','','',r.orderNo]);
