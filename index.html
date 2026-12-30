@@ -246,7 +246,8 @@ addEventListener('hashchange',route);
 const fileLink=(id,name,txt,drive)=>{const h=drive?driveView(id):!id||WEB?'':'/_blob/'+encodeURIComponent(id);return h?`<a href="${esc(h)}" target="_blank" rel="noopener">${esc(txt||name||'Open file')}</a>`:''};
 const recLink=id=>{const r=D.receipts.find(x=>x.id===id);if(!r)return'';const f=r.file?fileLink(r.file,r.fileName,'Open receipt',r.fileDrive):'';return f?' '+f:r.driveUrl&&/^https:\/\/drive\.google\.com\//.test(r.driveUrl)?` <a href="${esc(r.driveUrl)}" target="_blank" rel="noopener">Open receipt</a>`:''};
 const recName=id=>{const r=D.receipts.find(x=>x.id===id);return r?`${r.store||'Receipt'}${r.orderNo?' #'+r.orderNo:''}`:''};
-const gunName=id=>{const g=D.firearms.find(x=>x.id===id);return g?(g.name||[g.make,g.model].filter(Boolean).join(' ')||'Firearm'):''};
+const goesCats=()=>[...new Set(D.gear.map(x=>String(x.fits||'')).filter(f=>f.startsWith('cat:')).map(f=>f.slice(4).trim()).filter(Boolean))].sort();
+const gunName=id=>{if(String(id||'').startsWith('cat:'))return String(id).slice(4);const g=D.firearms.find(x=>x.id===id);return g?(g.name||[g.make,g.model].filter(Boolean).join(' ')||'Firearm'):''};
 const itemName=(k,o)=>k==='firearms'?gunName(o.id):k==='ammo'?[o.caliber,o.brand,o.grain&&o.grain+' gr'].filter(Boolean).join(' ')||'Ammo':o.name||KLAB[k];
 const match=(o,q)=>!q||Object.values(o).join(' ').toLowerCase().includes(q);
 const stTag=s=>s?`<span class="tag ${s==='Ordered'||s==='Shipped'?'on':s==='Received'||s==='Installed'?'ok':s==='Running low'?'low':''}">${esc(s)}</span>`:'';
@@ -316,7 +317,7 @@ function card(k,o){
   meta=[lowK.has(ckey(o.caliber))?'<span class="tag low">Time to reorder</span>':'',o.line?`<span>${esc(o.line)}</span>`:'',o.grain?`<span>${esc(o.grain)} gr</span>`:'',o.bullet?`<span>${esc(o.bullet)}</span>`:'',`<span><b>${num(o.qty).toLocaleString()}</b> rounds on hand</span>`,ammoBought(o)?`<span>${ammoBought(o).toLocaleString()} bought</span>`:'',ammoPaid(o)?`<span>Paid <b>${money(ammoPaid(o))}</b></span>`:'',perRound(o)?`<span><b>${pr(perRound(o))}</b> a round</span>`:'',o.costBox?`<span>${money(o.costBox)} a box</span>`:'',o.store?`<span>From <b>${esc(o.store)}</b></span>`:'',o.date?`<span>${fmtDate(o.date)}</span>`:'',stTag(o.status),where(o),o.receiptId?`<span>Receipt: <b>${esc(recName(o.receiptId))}</b>${recLink(o.receiptId)}</span>`:''];
  }else if(k==='gear'){
   title=o.name||'Add-on';
-  meta=[o.brand?`<span>${esc(o.brand)}</span>`:'',o.cat?`<span>${esc(o.cat)}</span>`:'',o.fits?`<span>On <b>${esc(gunName(o.fits))}</b></span>`:'',o.serial?`<span>Serial <b>${esc(o.serial)}</b></span>`:'',o.price?`<span><b>${money(o.price)}</b>${num(o.qty)>1?' × '+num(o.qty):''}</span>`:'',o.store?`<span>${esc(o.store)}</span>`:'',o.date?`<span>${fmtDate(o.date)}</span>`:'',stTag(o.status),where(o),rec];
+  meta=[o.brand?`<span>${esc(o.brand)}</span>`:'',o.cat?`<span>${esc(o.cat)}</span>`:'',o.fits?`<span>Goes on <b>${esc(gunName(o.fits))}</b></span>`:'',o.serial?`<span>Serial <b>${esc(o.serial)}</b></span>`:'',o.price?`<span><b>${money(o.price)}</b>${num(o.qty)>1?' × '+num(o.qty):''}</span>`:'',o.store?`<span>${esc(o.store)}</span>`:'',o.date?`<span>${fmtDate(o.date)}</span>`:'',stTag(o.status),where(o),rec];
   extra=picStrip(o);
  }else if(k==='cleaning'){
   title=o.name||'Cleaning supply';
@@ -351,7 +352,7 @@ function fieldHtml([key,lab,type,extra],o){
  if(type==='textarea')inp=`<textarea id="${id}" name="${key}">${esc(v)}</textarea>`;
  else if(type==='select')inp=`<select id="${id}" name="${key}"><option value=""></option>${opts(extra.map(x=>[x,x]),v)}</select>`;
  else if(type==='receipt')inp=`<select id="${id}" name="${key}"><option value="">None</option>${opts(D.receipts.map(r=>[r.id,recName(r.id)+(r.date?' · '+r.date:'')]),v)}</select>`;
- else if(type==='firearm')inp=`<select id="${id}" name="${key}"><option value="">Not on a firearm</option>${opts(D.firearms.map(g=>[g.id,gunName(g.id)]),v)}</select>`;
+ else if(type==='firearm'){const cs=goesCats();inp=`<select id="${id}" name="${key}" data-goes="1"><option value="">Not on anything yet</option>${D.firearms.length?`<optgroup label="Firearms">${opts(D.firearms.map(g=>[g.id,gunName(g.id)]),v)}</optgroup>`:''}${cs.length?`<optgroup label="Your categories">${opts(cs.map(c=>['cat:'+c,c]),v)}</optgroup>`:''}<option value="__new">Add a category…</option></select><input id="${id}_new" autocomplete="off" placeholder="New category, like Range bag or All 9mm pistols" aria-label="New category name" hidden style="margin-top:6px">`}
  else if(type==='loc')inp=`<input id="${id}" name="${key}" list="locList" autocomplete="off" value="${esc(v)}">`;
  else if(type==='file')inp=(assets?`<input id="${id}" name="${key}" type="file" accept="${extra}">`:`<div class="note">File uploads aren't available in this view.</div>`)+(v?`<div class="note">Current: ${fileLink(v,o.fileName||'file','',o.fileDrive)||esc(o.fileName||'file')} <label style="display:inline"><input type="checkbox" id="${id}_rm" style="width:auto;min-height:0"> Remove</label></div>`:'');
  else if(type==='photos'){const p=pics(o);inp=(assets?`<input id="${id}" name="${key}" type="file" accept="image/*" multiple>`:`<div class="note">Photo uploads aren't available in this view.</div>`)+(p.length?`<div class="picedit">${p.map(x=>`<label>${picSrc(x)?`<img alt="" src="${esc(picSrc(x))}">`:'<span>Photo</span>'}<span><input type="checkbox" data-rmpic="${esc(picKey(x))}"> Remove</span></label>`).join('')}</div>`:'')}
@@ -382,6 +383,7 @@ function openForm(k,id,pre){
      out.photos=keep;if(cur.photo)out.photo=null;
      continue}
     if(!el)continue;
+    if(type==='firearm'&&el.value==='__new'){const n=$('f_'+key+'_new').value.trim().replace(/\s+/g,' ').slice(0,60);out[key]=n?'cat:'+n:'';continue}
     out[key]=type==='number'?(el.value===''?null:num(el.value)):el.value.trim();
    }
    await save(k,id,out,id?'Saved':'Added');closeDlg();
@@ -417,6 +419,7 @@ function openAlerts(){
   }catch(err){$('ferr').textContent='That didn’t save: '+(err?.message||'try again');$('fsave').disabled=false}};
  $('dlg').showModal();
 }
+$('frm').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.goes){const n=$(t.id+'_new');if(n){n.hidden=t.value!=='__new';if(!n.hidden)n.focus()}}});
 function closeDlg(){dlgState=null;if($('dlg').open)$('dlg').close()}
 $('dlg').addEventListener('close',()=>{dlgState=null;render()});
 
