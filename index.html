@@ -76,6 +76,8 @@ main{padding-block:18px 60px}
 .where{display:inline-flex;gap:6px;align-items:center;font-size:14px;font-weight:600;color:var(--tan)}
 .where::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 6px var(--red)}
 .pics{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pics a.vid{position:relative;min-width:76px;min-height:76px;display:grid;place-items:center;border-radius:8px;background:var(--line);color:var(--ink);font-size:13px}
+.pics a.vid::after{content:'▶';position:absolute;inset:0;display:grid;place-items:center;font-size:26px;color:#fff;text-shadow:0 1px 4px #000}
 .pics img{width:76px;height:76px;border-radius:8px;object-fit:cover;background:var(--line);display:block}
 .acc{margin-top:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
 .acc summary{cursor:pointer;padding:10px 12px;min-height:44px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-weight:600;color:var(--tan)}
@@ -181,7 +183,7 @@ footer{font-size:14px;color:var(--mute);padding-top:24px}
 </main>
 
 <dialog id="dlg"><form id="frm" method="dialog"></form></dialog>
-<dialog id="camdlg" aria-label="Take a photo"><div class="camw"><video id="camv" playsinline muted></video><p id="camnote" class="note" hidden>The camera isn’t available here. You can choose a photo instead.</p><div class="dlgacts"><button type="button" class="ghost" id="camx">Cancel</button><button type="button" class="ghost" id="camfile">Choose a photo</button><button type="button" class="pri" id="camsnap">Take photo</button></div></div></dialog>
+<dialog id="camdlg" aria-label="Take a photo"><div class="camw"><video id="camv" playsinline muted></video><p id="camnote" class="note" hidden>The camera isn’t available here. You can choose a photo instead.</p><div class="dlgacts"><button type="button" class="ghost" id="camx">Cancel</button><button type="button" class="ghost" id="camfile">Choose a file</button><button type="button" class="ghost" id="camrec" hidden>Record video</button><button type="button" class="pri" id="camsnap">Take photo</button></div></div></dialog>
 <div id="toast" hidden><span id="tmsg"></span><button id="tundo" type="button">Undo</button></div>
 
 <script>
@@ -282,11 +284,12 @@ const itemName=(k,o)=>k==='firearms'?gunName(o.id):k==='ammo'?[o.caliber,o.brand
 const match=(o,q)=>!q||Object.values(o).join(' ').toLowerCase().includes(q);
 const stTag=s=>s?`<span class="tag ${s==='Ordered'||s==='Shipped'?'on':s==='Received'||s==='Installed'?'ok':s==='Running low'?'low':''}">${esc(s)}</span>`:'';
 const picKey=p=>typeof p==='string'?p:(p&&(p.d||p.t))||'';
+const isVid=p=>!!(p&&typeof p==='object'&&p.v);
 const picSrc=p=>typeof p==='string'?(WEB?'':'/_blob/'+encodeURIComponent(p)):(p&&typeof p.t==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(p.t)?p.t:'');
 const driveView=id=>/^[A-Za-z0-9_-]{10,100}$/.test(String(id||''))?'https://drive.google.com/file/d/'+id+'/view':'';
-const picHref=p=>typeof p==='string'?(WEB?'':'/_blob/'+encodeURIComponent(p)):(driveView(p&&p.d)||picSrc(p));
+const picHref=p=>typeof p==='string'?(WEB?'':'/_blob/'+encodeURIComponent(p)):p&&p.b?'/_blob/'+encodeURIComponent(p.d):(driveView(p&&p.d)||picSrc(p));
 const pics=o=>{const a=Array.isArray(o.photos)?o.photos.filter(x=>picKey(x)):[];if(o.photo&&!a.some(x=>picKey(x)===o.photo))a.push(o.photo);return a};
-const picStrip=o=>{const p=pics(o).filter(x=>picSrc(x)||picHref(x));return p.length?`<div class="pics">${p.map(x=>{const s=picSrc(x),h=picHref(x);return `<a href="${esc(h||s)}" target="_blank" rel="noopener">${s?`<img alt="" loading="lazy" src="${esc(s)}">`:'Photo'}</a>`}).join('')}</div>`:''};
+const picStrip=o=>{const p=pics(o).filter(x=>picSrc(x)||picHref(x));return p.length?`<div class="pics">${p.map(x=>{const s=picSrc(x),h=picHref(x);return `<a href="${esc(h||s)}" target="_blank" rel="noopener"${isVid(x)?' class="vid" aria-label="Video"':''}>${s?`<img alt="" loading="lazy" src="${esc(s)}">`:isVid(x)?'Video':'Photo'}</a>`}).join('')}</div>`:''};
 const where=o=>{const t=[o.location,o.spot].filter(Boolean).join(' · ');return t?`<span class="where">${esc(t)}</span>`:''};
 function allLocs(){const s=new Set(['Gun safe','Gun box']);for(const k of STORED)for(const o of D[k])if(o.location)s.add(String(o.location).trim());return[...s].sort()}
 
@@ -331,7 +334,7 @@ function locView(q){
 }
 
 function card(k,o){
- let title='',meta=[],extra='',acts=(assets&&(S[k].fields.some(f=>f[2]==='photos')||(k==='receipts'&&!o.file))?`<button class="ghost" data-k="${k}" data-cam="${esc(o.id)}">${k==='receipts'?'Photo of receipt':'Take photo'}</button>`:'')+`<button class="ghost" data-k="${k}" data-edit="${esc(o.id)}">Edit</button>`;
+ let title='',meta=[],extra='',acts=(assets&&(S[k].fields.some(f=>f[2]==='photos')||(k==='receipts'&&!o.file))?`<button class="ghost" data-k="${k}" data-cam="${esc(o.id)}">${k==='receipts'?'Photo of receipt':'Photo or video'}</button>`:'')+`<button class="ghost" data-k="${k}" data-edit="${esc(o.id)}">Edit</button>`;
  const rec=o.receiptId?`<span>Receipt: <b>${esc(recName(o.receiptId))}</b></span>`:'';
  if(k==='firearms'){
   title=gunName(o.id);
@@ -399,7 +402,7 @@ function fieldHtml([key,lab,type,extra],o){
  else if(type==='firearm'){const cs=goesCats();inp=`<select id="${id}" name="${key}" data-goes="1"><option value="">Not on anything yet</option>${D.firearms.length?`<optgroup label="Firearms">${opts(D.firearms.map(g=>[g.id,gunName(g.id)]),v)}</optgroup>`:''}${cs.length?`<optgroup label="Your categories">${opts(cs.map(c=>['cat:'+c,c]),v)}</optgroup>`:''}<option value="__new">Add a category…</option></select><input id="${id}_new" autocomplete="off" placeholder="New category, like Range bag or All 9mm pistols" aria-label="New category name" hidden style="margin-top:6px">`}
  else if(type==='loc')inp=`<input id="${id}" name="${key}" list="locList" autocomplete="off" value="${esc(v)}">`;
  else if(type==='file')inp=(assets?`<input id="${id}" name="${key}" type="file" accept="${extra}"><button type="button" class="ghost camb" data-camf="${key}">Take photo</button><div class="camprev" id="${id}_cam"></div>`:`<div class="note">File uploads aren't available in this view.</div>`)+(v?`<div class="note">Current: ${fileLink(v,o.fileName||'file','',o.fileDrive)||esc(o.fileName||'file')} <label style="display:inline"><input type="checkbox" id="${id}_rm" style="width:auto;min-height:0"> Remove</label></div>`:'');
- else if(type==='photos'){const p=pics(o);inp=(assets?`<input id="${id}" name="${key}" type="file" accept="image/*" multiple><button type="button" class="ghost camb" data-camf="${key}">Take photo</button><div class="camprev" id="${id}_cam"></div>`:`<div class="note">Photo uploads aren't available in this view.</div>`)+(p.length?`<div class="picedit">${p.map(x=>`<label>${picSrc(x)?`<img alt="" src="${esc(picSrc(x))}">`:'<span>Photo</span>'}<span><input type="checkbox" data-rmpic="${esc(picKey(x))}"> Remove</span></label>`).join('')}</div>`:'')}
+ else if(type==='photos'){const p=pics(o);inp=(assets?`<input id="${id}" name="${key}" type="file" accept="image/*,video/*" multiple><button type="button" class="ghost camb" data-camf="${key}" data-vid="1">Photo or video</button><div class="camprev" id="${id}_cam"></div>`:`<div class="note">Photo uploads aren't available in this view.</div>`)+(p.length?`<div class="picedit">${p.map(x=>`<label>${picSrc(x)?`<img alt="" src="${esc(picSrc(x))}">`:`<span>${isVid(x)?'Video':'Photo'}</span>`}<span><input type="checkbox" data-rmpic="${esc(picKey(x))}"> Remove</span></label>`).join('')}</div>`:'')}
  else inp=`<input id="${id}" name="${key}" type="${type}"${type==='number'?' step="any" inputmode="decimal"':''} value="${esc(v)}">`;
  return `<label class="${full}"><span>${esc(lab)}</span>${inp}</label>`;
 }
@@ -423,7 +426,7 @@ function openForm(k,id,pre){
      const rm=new Set([...$('frm').querySelectorAll('[data-rmpic]')].filter(c=>c.checked).map(c=>c.dataset.rmpic));
      const keep=pics(cur).filter(p=>!rm.has(picKey(p)));
      const fs=[...(el?.files||[]),...(camShots[key]||[])];
-     for(let i=0;i<fs.length;i++){$('ferr').textContent=`Uploading photo ${i+1} of ${fs.length}…`;const r=await assets.upload(nameFor(k,{...cur,...out},fs[i]),'photo');keep.push(r.thumb?{d:r.id,t:r.thumb}:r.id)}
+     for(let i=0;i<fs.length;i++){$('ferr').textContent=`Uploading ${i+1} of ${fs.length}…`;keep.push(await upMedia(k,{...cur,...out},fs[i]))}
      out.photos=keep;if(cur.photo)out.photo=null;
      continue}
     if(!el)continue;
@@ -466,18 +469,36 @@ function openAlerts(){
 }
 $('frm').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.goes){const n=$(t.id+'_new');if(n){n.hidden=t.value!=='__new';if(!n.hidden)n.focus()}}});
 let camShots={};
-const nameFor=(k,o,f)=>{if(k!=='range')return f;const n=('Range target '+(o.date||today())+' '+(gunName(o.fits)||'')).trim().replace(/[\/\\:*?"<>|]/g,'-')+'.jpg';try{return new File([f],n,{type:f.type||'image/jpeg'})}catch(e){return f}};
+const VMAX=30*1024*1024;
+function vidThumb(f){return new Promise(res=>{try{const v=document.createElement('video'),u=URL.createObjectURL(f);let ok=false;const done=x=>{if(ok)return;ok=true;URL.revokeObjectURL(u);res(x)};v.muted=true;v.playsInline=true;v.preload='metadata';
+ v.onloadeddata=()=>{try{v.currentTime=Math.min(0.5,(v.duration||1)/2)}catch(e){done('')}};
+ v.onseeked=()=>{try{const sc=Math.min(1,480/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);c.getContext('2d').drawImage(v,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',.7))}catch(e){done('')}};
+ v.onerror=()=>done('');setTimeout(()=>done(''),5000);v.src=u}catch(e){res('')}})}
+async function upMedia(k,o,f){
+ const v=/^video\//.test(f.type);
+ if(v&&f.size>VMAX)throw new Error(`that video is ${(f.size/1048576).toFixed(0)} MB, and videos can be up to 30 MB, about 30 seconds from a phone`);
+ const r=await assets.upload(nameFor(k,o,f),!WEB?'photo':k==='range'?(v?'range-video':'range'):(v?'video':'photo'));
+ if(!v)return r.thumb?{d:r.id,t:r.thumb}:r.id;
+ const t=await vidThumb(f);const e={d:r.id,v:1};if(!r.drive)e.b=1;if(/^data:image\/jpeg;base64,/.test(t))e.t=t;return e}
+const nameFor=(k,o,f)=>{if(k!=='range')return f;const v=/^video\//.test(f.type),n=((v?'Range video ':'Range target ')+(o.date||today())+' '+(gunName(o.fits)||'')).trim().replace(/[\/\\:*?"<>|]/g,'-')+(v?(/webm/.test(f.type)?'.webm':/quicktime/.test(f.type)?'.mov':'.mp4'):'.jpg');try{return new File([f],n,{type:f.type||'image/jpeg'})}catch(e){return f}};
 const camIn=document.createElement('input');camIn.type='file';camIn.accept='image/*';camIn.setAttribute('capture','environment');camIn.hidden=true;document.body.appendChild(camIn);
-function pickCam(){return new Promise(res=>{camIn.value='';camIn.onchange=()=>res(camIn.files[0]||null);addEventListener('focus',()=>setTimeout(()=>{if(!camIn.files.length)res(null)},1500),{once:true});camIn.click()})}
-function cam(){
+function pickCam(vid){return new Promise(res=>{camIn.accept=vid?'image/*,video/*':'image/*';camIn.value='';camIn.onchange=()=>res(camIn.files[0]||null);addEventListener('focus',()=>setTimeout(()=>{if(!camIn.files.length)res(null)},1500),{once:true});camIn.click()})}
+function cam(vid){
  // Phones and tablets open the camera app; computers use the webcam, with "Choose a photo" for a file instead.
- if(matchMedia('(pointer:coarse)').matches||!navigator.mediaDevices?.getUserMedia)return pickCam();
+ if(matchMedia('(pointer:coarse)').matches||!navigator.mediaDevices?.getUserMedia)return pickCam(vid);
  return new Promise(res=>{const d=$('camdlg'),v=$('camv');let st=null,fin=false;
   const stop=()=>{if(st)st.getTracks().forEach(t=>t.stop());v.srcObject=null;if(d.open)d.close()};
   const end=f=>{if(fin)return;fin=true;stop();res(f)};
   $('camnote').hidden=true;v.hidden=false;$('camsnap').hidden=false;
   $('camsnap').onclick=()=>{if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);c.toBlob(b=>end(b?new File([b],'photo-'+Date.now()+'.jpg',{type:'image/jpeg'}):null),'image/jpeg',.9)};
-  $('camfile').onclick=()=>{if(fin)return;fin=true;stop();pickCam().then(res)};
+  $('camfile').onclick=()=>{if(fin)return;fin=true;stop();pickCam(vid).then(res)};
+  const rb=$('camrec');let rec=null,rt=null;rb.hidden=!vid||typeof MediaRecorder==='undefined';rb.textContent='Record video';
+  rb.onclick=()=>{if(!st)return;if(rec){rec.stop();return}
+   const ty=['video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported?.(t))||'';const parts=[];
+   try{rec=new MediaRecorder(st,{...(ty?{mimeType:ty}:{}),videoBitsPerSecond:2000000})}catch(e){toast('Video recording isn’t available here');return}
+   rec.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
+   rec.onstop=()=>{clearTimeout(rt);const t=(rec.mimeType||ty||'video/webm').split(';')[0];end(parts.length?new File(parts,'video-'+Date.now()+(t.includes('mp4')?'.mp4':'.webm'),{type:t}):null)};
+   rec.start(1000);rb.textContent='Stop recording';$('camsnap').hidden=true;rt=setTimeout(()=>{if(rec&&rec.state==='recording')rec.stop()},90000)};
   $('camx').onclick=()=>end(null);d.oncancel=e=>{e.preventDefault();end(null)};
   d.showModal();
   navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920}}}).then(x=>{if(fin){x.getTracks().forEach(t=>t.stop());return}st=x;v.srcObject=x;v.play().catch(()=>{})})
@@ -485,15 +506,15 @@ function cam(){
  })}
 async function camToItem(k,id){
  if(!assets){toast('Photos can’t be added in this view');return}
- const f=await cam();if(!f)return;
+ const f=await cam(k!=='receipts');if(!f)return;
  const cur=D[S[k].col].find(x=>x.id===id);if(!cur)return;
- toast('Saving photo…');
- try{const r=await assets.upload(nameFor(k,cur,f),k==='receipts'?'receipt':'photo');
-  if(k==='receipts')await save(k,id,{file:r.id,fileDrive:r.drive?true:null,fileName:f.name||'receipt.jpg'},'Receipt photo saved');
-  else await save(k,id,{photos:[...pics(D[S[k].col].find(x=>x.id===id)||cur),r.thumb?{d:r.id,t:r.thumb}:r.id]},'Photo saved');
+ toast(/^video\//.test(f.type)?'Uploading video…':'Saving photo…');
+ try{
+  if(k==='receipts'){const r=await assets.upload(f,'receipt');await save(k,id,{file:r.id,fileDrive:r.drive?true:null,fileName:f.name||'receipt.jpg'},'Receipt photo saved')}
+  else{const e=await upMedia(k,cur,f);await save(k,id,{photos:[...pics(D[S[k].col].find(x=>x.id===id)||cur),e]},isVid(e)?'Video saved':'Photo saved')}
  }catch(e){toast('That photo didn’t save: '+(e?.message||'try again'))}}
 $('frm').addEventListener('click',e=>{const b=e.target.closest('[data-camf]');if(!b)return;const key=b.dataset.camf;
- cam().then(f=>{if(!f)return;(camShots[key]=camShots[key]||[]).push(f);const pv=$('f_'+key+'_cam');if(pv){const i=document.createElement('img');i.alt='New photo';i.src=URL.createObjectURL(f);pv.appendChild(i)}})});
+ cam(!!b.dataset.vid).then(f=>{if(!f)return;(camShots[key]=camShots[key]||[]).push(f);const pv=$('f_'+key+'_cam');if(pv){if(/^video\//.test(f.type)){const sp=document.createElement('span');sp.className='note';sp.textContent='New video ('+(f.size/1048576).toFixed(1)+' MB)';pv.appendChild(sp)}else{const i=document.createElement('img');i.alt='New photo';i.src=URL.createObjectURL(f);pv.appendChild(i)}}})});
 function closeDlg(){dlgState=null;if($('dlg').open)$('dlg').close()}
 $('dlg').addEventListener('close',()=>{dlgState=null;render()});
 
@@ -578,8 +599,8 @@ const DS={cfg:null,busy:false,t:null,last:0,err:'',again:false,lost:false,
   finally{this.busy=false;syncStatus();if(this.again){this.again=false;this.soon()}}},
  async upload(file,kind){if(!this.cfg)throw new Error('link this device to your Google Drive first');if(navigator.onLine===false)throw new Error('you’re offline, so add it when you’re back online');
   const img=/^image\//.test(file.type)&&!/gif|svg/.test(file.type);const big=img?await shrink(file,2000,.85):file;
-  const o=await this.call({op:'upload',kind:kind==='photo'?'photo':'receipt',name:file.name||'file',type:big.type||file.type,data:(await toDataUrl(big)).split(',')[1]});
-  const r={id:o.id,drive:true};if(kind==='photo'&&img)r.thumb=await toDataUrl(await shrink(file,480,.72));return r}};
+  const o=await this.call({op:'upload',kind:['photo','video','range','range-video'].includes(kind)?kind:'receipt',name:file.name||'file',type:big.type||file.type,data:(await toDataUrl(big)).split(',')[1]});
+  const r={id:o.id,drive:true};if((kind==='photo'||kind==='range')&&img)r.thumb=await toDataUrl(await shrink(file,480,.72));return r}};
 function webSetup(){
  L.load();DS.init();
  $('linkgo').onclick=()=>{if(DS.link($('linkin').value))$('linkin').value=''};

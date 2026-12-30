@@ -73,13 +73,24 @@ function merge(st, src) {
 
 function upload(b) {
   const type = String(b.type || '');
-  if (!/^image\/(jpeg|png|webp|heic|heif)$|^application\/pdf$/.test(type)) return { ok: false, error: 'pictures or PDFs only' };
+  const video = /^video\/(mp4|quicktime|webm|x-m4v|3gpp)$/.test(type);
+  if (!video && !/^image\/(jpeg|png|webp|heic|heif)$|^application\/pdf$/.test(type)) return { ok: false, error: 'pictures, videos or PDFs only' };
   const bytes = Utilities.base64Decode(String(b.data || ''));
-  if (bytes.length > 15 * 1024 * 1024) return { ok: false, error: 'that file is too big' };
+  if (bytes.length > (video ? 30 : 15) * 1024 * 1024) return { ok: false, error: video ? 'videos can be up to 30 MB' : 'that file is too big' };
   const name = new Date().toISOString().slice(0, 10) + ' ' + String(b.name || 'file').replace(/[\/\\]/g, '-').slice(0, 80);
-  const folder = DriveApp.getFolderById(b.kind === 'photo' ? PHOTOS_FOLDER_ID : RECEIPTS_FOLDER_ID);
+  let folder;
+  if (b.kind === 'range' || b.kind === 'range-video') folder = subFolder('Target Photos');
+  else if (video || b.kind === 'video') folder = subFolder('Videos');
+  else folder = DriveApp.getFolderById(b.kind === 'photo' ? PHOTOS_FOLDER_ID : RECEIPTS_FOLDER_ID);
   const file = folder.createFile(Utilities.newBlob(bytes, type, name));
   return { ok: true, id: file.getId() };
+}
+
+// A folder inside your Mail Call folder, made the first time it's needed.
+function subFolder(n) {
+  const parent = DriveApp.getFolderById(PHOTOS_FOLDER_ID).getParents().next();
+  const it = parent.getFoldersByName(n);
+  return it.hasNext() ? it.next() : parent.createFolder(n);
 }
 
 // Run this once after deploying. It emails you the link that links each phone, tablet and computer.
