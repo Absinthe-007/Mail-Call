@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="web">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mail Call</title>
+<meta name="claude:search" content="A private armory log for a personal firearms collection. Log each gun and each scope or add-on with its serial number, photos, cost and purchase date, track ammo by caliber with spending, price per round and reorder levels, cleaning supplies, receipts, and where every item is stored, down to the safe drawer. Military field style with olive, map greens, tan and red-dot accents. Like a gun inventory, armory or quartermaster app.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="theme-color" content="#33402a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mail Call">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#171a12;--panel:#22271a;--panel2:#2b3121;--ink:#ebe6d3;--mute:#b4ad94;--line:#3b4330;--tan:#c9b48a;--green:#9db267;--red:#e0352b;--redbtn:#b8261e;--olive:#34402a}
+*{box-sizing:border-box;min-width:0}
+html{color-scheme:dark}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;letter-spacing:.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:8px;min-height:44px;padding:0 16px;background:var(--panel2);font-weight:600}
+button.pri{background:var(--redbtn);color:#fff}
+button.ghost{background:transparent;border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,select,textarea{width:100%;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+textarea{min-height:80px}
+label{display:block;font-size:14px;color:var(--mute);font-weight:500}
+label>span{display:block;margin-bottom:3px}
+a{color:var(--tan)}
+header{background:#33402a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='320' viewBox='0 0 640 320'%3E%3Cg fill='none' stroke='%23c9b48a' stroke-opacity='.16' stroke-width='1.5'%3E%3Cpath d='M-20 240C80 190 160 270 260 220S440 140 660 200'/%3E%3Cpath d='M-20 270C90 220 170 300 270 250S450 170 660 230'/%3E%3Cpath d='M-20 210C70 160 150 240 250 190S430 110 660 170'/%3E%3Cpath d='M-20 180C60 130 140 210 240 160S420 80 660 140'/%3E%3Cellipse cx='500' cy='70' rx='80' ry='38'/%3E%3Cellipse cx='500' cy='70' rx='52' ry='23'/%3E%3Cellipse cx='500' cy='70' rx='22' ry='9'/%3E%3Cellipse cx='120' cy='64' rx='64' ry='28'/%3E%3Cellipse cx='120' cy='64' rx='34' ry='14'/%3E%3C/g%3E%3C/svg%3E");color:var(--ink);position:relative}
+header::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(201,180,138,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(201,180,138,.07) 1px,transparent 1px);background-size:56px 56px;pointer-events:none}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px;position:relative}
+.top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding-block:24px 16px}
+.brand{display:flex;gap:16px;align-items:center}
+.brand svg{flex:none;width:68px;height:68px}
+.top h1{font:400 clamp(38px,7vw,56px)/1 "Black Ops One",Impact,sans-serif;letter-spacing:.02em;color:#f1ead4}
+.top p{margin:6px 0 0;font-size:15px;color:#d8cfb4}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding-bottom:16px}
+.stat{background:rgba(15,18,10,.55);border:1px solid rgba(201,180,138,.22);border-radius:10px;padding:10px 14px}
+.stat b{display:block;font:700 30px/1.1 "Barlow Condensed",sans-serif;color:#f1ead4}
+.stat small{font-size:14px;color:#d8cfb4}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.brand svg{width:52px;height:52px}}
+.lowban{display:flex;gap:10px;align-items:center;margin:0 0 14px;padding:10px 14px;border-radius:10px;background:var(--redbtn);color:#fff;font-weight:600;text-decoration:none}
+.lowban[hidden]{display:none}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;text-decoration:none;color:#e4dbc0;font-weight:600;padding:12px 15px;border-radius:10px 10px 0 0;min-height:44px}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink);box-shadow:inset 0 3px 0 var(--red)}
+main{padding-block:18px 60px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.bar input{flex:1 1 220px;width:auto}
+.note{font-size:14px;color:var(--mute);margin:6px 0 14px}
+.status{font-size:14px;color:var(--mute)}
+.list{display:grid;gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:start}
+.card h3{font-size:25px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px;color:var(--mute)}
+.meta b{color:var(--ink);font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:end}
+.acts button{min-height:40px;padding:0 12px;font-size:15px}
+@media(max-width:560px){.card{grid-template-columns:minmax(0,1fr)}.acts{justify-content:start}}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--line);color:var(--ink)}
+.tag.on{background:var(--tan);color:#1d1a10}
+.tag.ok{background:var(--green);color:#141a0a}
+.tag.low{background:var(--redbtn);color:#fff}
+.where{display:inline-flex;gap:6px;align-items:center;font-size:14px;font-weight:600;color:var(--tan)}
+.where::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 6px var(--red)}
+.pics{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pics img{width:76px;height:76px;border-radius:8px;object-fit:cover;background:var(--line);display:block}
+.acc{margin-top:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.acc summary{cursor:pointer;padding:10px 12px;min-height:44px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-weight:600;color:var(--tan)}
+.acc summary b{color:var(--ink)}
+.acc .in{padding:4px 12px 12px;display:grid;gap:6px;font-size:15px}
+.ao{display:grid;grid-template-columns:minmax(0,1fr) 7em 7.5em;gap:8px;align-items:center}
+.ao input{min-height:38px;padding:4px 8px;text-align:end}
+.ao span:nth-child(2){color:var(--mute)}
+.ao.base{border-bottom:1px dashed var(--line);padding-bottom:6px}
+.ao.tot{border-top:1px solid var(--line);padding-top:6px;font-weight:700}
+.ao.tot span:last-child{text-align:end;font-size:18px;color:#f1ead4}
+.acc .in button{justify-self:start;min-height:40px;font-size:15px}
+.spend{display:grid;gap:6px;margin-bottom:18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.spend h2{font-size:23px}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) 6em 6.5em 6em;gap:8px;font-size:15px}
+.srow span:not(:first-child){text-align:end}
+.srow.hd{color:var(--mute);font-size:13px}
+.srow.tot{border-top:1px solid var(--line);padding-top:6px;font-weight:700}
+@media(max-width:480px){.srow{grid-template-columns:minmax(0,1fr) 4.5em 5.5em 5em;font-size:14px}.ao{grid-template-columns:minmax(0,1fr) 6.5em}.ao span:nth-child(2){display:none}}
+.items{margin:4px 0 0;padding-left:18px;font-size:15px}
+.empty{background:var(--panel);border:2px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--mute)}
+.cal{display:grid;gap:8px;margin-bottom:18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.cal h2,.loc h2{font-size:23px}
+.calhead{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.calhead button{min-height:40px;font-size:15px}
+.row{display:grid;grid-template-columns:7em minmax(0,1fr) 8em;gap:10px;align-items:center;font-size:15px}
+.row .tr{height:14px;background:var(--line);border-radius:7px;overflow:hidden}
+.row .tr i{display:block;height:100%;background:var(--green)}
+.row>span:last-child{text-align:end;font-weight:600}
+.row small.at{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.row.low>span:first-child{color:var(--red);font-weight:600}
+.row.low .tr i{background:var(--red)}
+.locs{display:grid;gap:12px}
+.loc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:6px}
+.loc h2 small{font:500 14px Barlow,sans-serif;color:var(--mute);margin-left:6px}
+.lrow{display:grid;grid-template-columns:6.5em minmax(0,1fr) auto;gap:10px;text-align:start;background:var(--panel2);font-weight:500;min-height:44px;align-items:center}
+.lrow .kind{font-size:13px;color:var(--tan);font-weight:600}
+.lrow span:last-child{color:var(--mute)}
+dialog{border:0;border-radius:14px;padding:0;width:min(660px,94vw);background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog form{padding:20px;display:grid;gap:12px}
+dialog h2{font-size:30px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.full{grid-column:1/-1}
+@media(max-width:520px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.picedit{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.picedit label{display:grid;gap:4px;justify-items:start;font-size:13px}
+.picedit img{width:72px;height:72px;border-radius:8px;object-fit:cover}
+.picedit input{width:auto;min-height:0}
+.dlgacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:end}
+.dlgacts .del{margin-right:auto;background:transparent;color:var(--red);border:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 14px;display:flex;gap:10px;align-items:center;font-size:15px;max-width:94vw;z-index:5}
+#toast[hidden]{display:none}
+#toast button{min-height:36px;background:var(--redbtn);color:#fff}
+footer{font-size:14px;color:var(--mute);padding-top:24px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <svg viewBox="0 0 68 68" aria-hidden="true"><circle cx="34" cy="34" r="30" fill="#1b2014" stroke="#c9b48a" stroke-width="3"/><circle cx="34" cy="34" r="22" fill="none" stroke="#c9b48a" stroke-opacity=".35" stroke-width="1.5"/><path d="M34 6v14M34 48v14M6 34h14M48 34h14" stroke="#c9b48a" stroke-width="2.5" stroke-linecap="round"/><circle cx="34" cy="34" r="9" fill="#e0352b" fill-opacity=".25"/><circle cx="34" cy="34" r="4.5" fill="#ff4a3a"/></svg>
+        <div><h1>Mail Call</h1><p>Guns, scopes, accessories, ammo, cleaning gear and receipts. Private to you.</p></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="install" class="ghost" hidden>Install as app</button>
+        <button id="add" class="pri">Add firearm</button>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="sGuns">0</b><small>firearms</small></div>
+      <div class="stat"><b id="sRounds">0</b><small>rounds on hand</small></div>
+      <div class="stat"><b id="sWay">0</b><small>items on the way</small></div>
+      <div class="stat"><b id="sSpent">$0</b><small>spent on receipts</small></div>
+    </div>
+    <a id="lowBanner" class="lowban" href="#ammo" hidden aria-live="polite"></a>
+    <nav id="tabs">
+      <a href="#firearms">Firearms</a><a href="#addons">Scopes &amp; accessories</a><a href="#ammo">Ammo</a><a href="#cleaning">Cleaning</a><a href="#locations">Locations</a><a href="#receipts">Receipts</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <div class="bar">
+    <input id="q" type="search" placeholder="Search this tab" aria-label="Search this tab">
+    <span id="sync" class="status">Loading your log…</span>
+  </div>
+  <section id="linkp" class="cal" hidden><h2>Link this device to your Google Drive</h2><p class="note">Open the setup link from your Mail Call email on this device, or paste it here. Each phone, tablet and computer links once.</p><div class="bar"><input id="linkin" type="url" autocomplete="off" placeholder="Paste your setup link" aria-label="Setup link"><button id="linkgo" class="pri" type="button">Link this device</button></div></section>
+  <div id="view"></div>
+  <footer>
+    <div class="bar">
+      <button id="expJson" class="ghost">Download backup</button>
+      <button id="expCsv" class="ghost">Download spreadsheet (CSV)</button>
+      <button id="copyJson" class="ghost">Copy backup</button>
+      <button id="unlink" class="ghost" hidden>Unlink this device</button>
+    </div>
+    <p id="inst" hidden></p>
+    <p id="privacy">Only you can open this log. It saves to your Claude account, so changes show up on every phone and computer where you're signed in. Serial numbers, photos and receipts stay in your account.</p>
+  </footer>
+</main>
+
+<dialog id="dlg"><form id="frm" method="dialog"></form></dialog>
+<div id="toast" hidden><span id="tmsg"></span><button id="tundo" type="button">Undo</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const money=n=>isFinite(+n)&&n!==''&&n!=null?'$'+(+n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}):'';
+const fmtDate=s=>{if(!s)return'';const[y,m,d]=String(s).split('-').map(Number);if(!y||!m||!d)return esc(s);return new Date(y,m-1,d).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})};
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const WEB=document.documentElement.dataset.mode==='web';
+const LOC=[['location','Location (gun safe, gun box…)','loc'],['spot','Drawer, shelf or slot','text']];
+
+const S={
+ firearms:{noun:'firearm',col:'firearms',fields:[
+  ['name','Nickname or label','text'],['make','Make','text'],['model','Model','text'],
+  ['kind','Type','select',['Pistol','Rifle','Shotgun','Revolver','Other']],['caliber','Caliber','text'],
+  ['serial','Serial number','text'],['acquired','Date acquired','date'],['from','Bought from (store, FFL or person)','text'],
+  ['price','Price paid','number'],['rounds','Round count','number'],['lastCleaned','Last cleaned','date'],...LOC,
+  ['photos','Photos','photos'],['receiptId','Receipt','receipt'],['notes','Notes','textarea']]},
+ gear:{noun:'scope or accessory',col:'gear',fields:[
+  ['name','Item','text'],['brand','Brand','text'],
+  ['cat','Category','select',['Optic','Laser / light','Magazine / loader','Sling','Grip / stock','Trigger','Muzzle device','Holster','Tool','Case / storage','Ammo storage','Target / camera','Other']],
+  ['fits','Goes on','firearm'],['serial','Serial number','text'],['price','Price paid','number'],['qty','Quantity','number'],['store','Store','text'],
+  ['date','Date bought','date'],['status','Status','select',['Ordered','Shipped','Received','Installed']],...LOC,
+  ['photos','Photos','photos'],['receiptId','Receipt','receipt'],['notes','Notes','textarea']]},
+ ammo:{noun:'ammo',col:'ammo',fields:[
+  ['caliber','Caliber','text'],['brand','Brand','text'],['line','Product line','text'],['grain','Grain','number'],
+  ['bullet','Bullet type','select',['FMJ','JHP','Soft point','Match','Frangible','Buckshot','Birdshot','Slug','Other']],
+  ['qty','Rounds on hand','number'],['boxes','Boxes bought','number'],['costBox','Cost per box','number'],['bought','Rounds bought','number'],['paid','Total paid (leave blank to use boxes × cost)','number'],
+  ['store','Store','text'],['date','Date bought','date'],['status','Status','select',['Ordered','Shipped','Received']],...LOC,
+  ['receiptId','Receipt','receipt'],['notes','Notes','textarea']]},
+ cleaning:{noun:'cleaning supply',col:'cleaning',fields:[
+  ['name','Item','text'],['brand','Brand','text'],
+  ['kind','Type','select',['Solvent','Lubricant / oil','CLP','Patches','Brushes / jags','Bore snake','Cleaning rod','Mat','Kit','Rags / swabs','Other']],
+  ['qty','Quantity','number'],['unit','Size or unit (4 oz, pack of 100…)','text'],['price','Price paid','number'],['store','Store','text'],
+  ['date','Date bought','date'],['status','Status','select',['Ordered','Shipped','Received','Running low','Used up']],...LOC,
+  ['receiptId','Receipt','receipt'],['notes','Notes','textarea']]},
+ receipts:{noun:'receipt',col:'receipts',fields:[
+  ['store','Store','text'],['date','Order date','date'],['orderNo','Order number','text'],
+  ['subtotal','Subtotal','number'],['shipping','Shipping','number'],['tax','Tax','number'],['total','Total','number'],
+  ['file','Receipt file (photo or PDF)','file','image/*,application/pdf'],['items','Items (one per line)','textarea'],['notes','Notes','textarea']]}
+};
+const TABS={firearms:'firearms',addons:'gear',ammo:'ammo',cleaning:'cleaning',locations:'',receipts:'receipts'};
+const KLAB={firearms:'Firearm',gear:'Accessory',ammo:'Ammo',cleaning:'Cleaning'};
+const STORED=['firearms','gear','ammo','cleaning'];
+const D={firearms:[],ammo:[],gear:[],cleaning:[],receipts:[]};
+const loaded={};
+let db=null,assets=null,downloads=null,tab='firearms',dlgState=null,lastDel=null;
+let alertCfg={defaultAt:100,at:{}};
+
+const ckey=c=>String(c||'').replace(/\W/g,'').toLowerCase()||'unknown';
+const isWay=a=>a.status==='Ordered'||a.status==='Shipped';
+function calTotals(){const by={};const get=c=>{const k=ckey(c);return by[k]=by[k]||{label:c||'Unknown',have:0,way:0}};
+ for(const a of D.ammo){const v=get(a.caliber);isWay(a)?v.way+=num(a.qty):v.have+=num(a.qty)}
+ for(const g of D.firearms)if(g.caliber)get(g.caliber);
+ return by}
+const alertAt=k=>{const v=alertCfg.at?.[k];return v==null||v===''?num(alertCfg.defaultAt??100):num(v)};
+const isLow=(k,v)=>{const t=alertAt(k);return t>0&&v.have+v.way<=t};
+const ammoPaid=a=>a.paid!=null&&a.paid!==''?num(a.paid):num(a.costBox)*num(a.boxes);
+const ammoBought=a=>num(a.bought)||num(a.qty);
+const perRound=a=>{const b=ammoBought(a),p=ammoPaid(a);return b&&p?p/b:0};
+const pr=n=>'$'+n.toFixed(n<0.1?3:2);
+const openAcc=new Set();
+function lows(){return Object.entries(calTotals()).filter(([k,v])=>isLow(k,v)).map(([k,v])=>({k,...v,at:alertAt(k)}))}
+
+function route(){let h=location.hash.slice(1);if(h==='accessories')h='addons';tab=h in TABS?h:'firearms';
+ for(const a of $('tabs').children)a.getAttribute('href')==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+ $('add').hidden=tab==='locations';if(TABS[tab])$('add').textContent='Add '+S[TABS[tab]].noun;render()}
+addEventListener('hashchange',route);
+
+const fileLink=(id,name,txt,drive)=>{const h=drive?driveView(id):!id||WEB?'':'/_blob/'+encodeURIComponent(id);return h?`<a href="${esc(h)}" target="_blank" rel="noopener">${esc(txt||name||'Open file')}</a>`:''};
+const recLink=id=>{const r=D.receipts.find(x=>x.id===id);if(!r)return'';const f=r.file?fileLink(r.file,r.fileName,'Open receipt',r.fileDrive):'';return f?' '+f:r.driveUrl&&/^https:\/\/drive\.google\.com\//.test(r.driveUrl)?` <a href="${esc(r.driveUrl)}" target="_blank" rel="noopener">Open receipt</a>`:''};
+const recName=id=>{const r=D.receipts.find(x=>x.id===id);return r?`${r.store||'Receipt'}${r.orderNo?' #'+r.orderNo:''}`:''};
+const gunName=id=>{const g=D.firearms.find(x=>x.id===id);return g?(g.name||[g.make,g.model].filter(Boolean).join(' ')||'Firearm'):''};
+const itemName=(k,o)=>k==='firearms'?gunName(o.id):k==='ammo'?[o.caliber,o.brand,o.grain&&o.grain+' gr'].filter(Boolean).join(' ')||'Ammo':o.name||KLAB[k];
+const match=(o,q)=>!q||Object.values(o).join(' ').toLowerCase().includes(q);
+const stTag=s=>s?`<span class="tag ${s==='Ordered'||s==='Shipped'?'on':s==='Received'||s==='Installed'?'ok':s==='Running low'?'low':''}">${esc(s)}</span>`:'';
+const picKey=p=>typeof p==='string'?p:(p&&(p.d||p.t))||'';
+const picSrc=p=>typeof p==='string'?(WEB?'':'/_blob/'+encodeURIComponent(p)):(p&&typeof p.t==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(p.t)?p.t:'');
+const driveView=id=>/^[A-Za-z0-9_-]{10,100}$/.test(String(id||''))?'https://drive.google.com/file/d/'+id+'/view':'';
+const picHref=p=>typeof p==='string'?(WEB?'':'/_blob/'+encodeURIComponent(p)):(driveView(p&&p.d)||picSrc(p));
+const pics=o=>{const a=Array.isArray(o.photos)?o.photos.filter(x=>picKey(x)):[];if(o.photo&&!a.some(x=>picKey(x)===o.photo))a.push(o.photo);return a};
+const picStrip=o=>{const p=pics(o).filter(x=>picSrc(x)||picHref(x));return p.length?`<div class="pics">${p.map(x=>{const s=picSrc(x),h=picHref(x);return `<a href="${esc(h||s)}" target="_blank" rel="noopener">${s?`<img alt="" loading="lazy" src="${esc(s)}">`:'Photo'}</a>`}).join('')}</div>`:''};
+const where=o=>{const t=[o.location,o.spot].filter(Boolean).join(' · ');return t?`<span class="where">${esc(t)}</span>`:''};
+function allLocs(){const s=new Set(['Gun safe','Gun box']);for(const k of STORED)for(const o of D[k])if(o.location)s.add(String(o.location).trim());return[...s].sort()}
+
+function stats(){
+ $('sGuns').textContent=D.firearms.length;
+ $('sRounds').textContent=D.ammo.filter(a=>!isWay(a)).reduce((t,a)=>t+num(a.qty),0).toLocaleString();
+ $('sWay').textContent=[...D.gear,...D.ammo,...D.cleaning].filter(isWay).length;
+ $('sSpent').textContent=money(D.receipts.reduce((t,r)=>t+num(r.total),0))||'$0';
+ const L=lows(),b=$('lowBanner');
+ if(L.length){b.hidden=false;b.innerHTML=`<span>Time to reorder: ${L.map(l=>{const t=l.have+l.way;return `<b>${esc(l.label)}</b> ${t.toLocaleString()} rounds, reorder at ${l.at.toLocaleString()}${l.way&&!l.have?', all still on the way':l.way?`, ${l.way.toLocaleString()} on the way`:''}`}).join(' · ')}</span>`}
+ else{b.hidden=true;b.innerHTML=''}
+}
+
+function render(){
+ stats();
+ const q=$('q').value.trim().toLowerCase();
+ if(tab==='locations'){$('view').innerHTML=locView(q);return}
+ const k=TABS[tab],rows=D[k].filter(o=>match(o,q));
+ let h='';
+ if(k==='ammo'&&(D.ammo.length||D.firearms.some(g=>g.caliber))){
+  const by=calTotals();
+  const max=Math.max(1,...Object.values(by).map(v=>v.have+v.way));
+  h+=`<section class="cal"><div class="calhead"><h2>Rounds by caliber</h2><button type="button" class="ghost" id="setAlerts">Reorder levels</button></div>${Object.entries(by).sort((a,b)=>b[1].have+b[1].way-a[1].have-a[1].way).map(([c,v])=>{const t=v.have+v.way,at=alertAt(c),low=isLow(c,v);return `<div class="row${low?' low':''}"><span>${esc(v.label)}<small class="at">${at>0?'Reorder at '+at.toLocaleString():'No reorder level'}</small></span><span class="tr"><i style="width:${(t/max*100).toFixed(1)}%;${v.have?'':'opacity:.45'}"></i></span><span>${t.toLocaleString()}${v.way&&!v.have?' due':''}${low?' <span class="tag low">Reorder</span>':''}</span></div>`}).join('')}</section>`;
+  const sp={};for(const a of D.ammo){const c=ckey(a.caliber);const v=sp[c]=sp[c]||{label:a.caliber||'Unknown',paid:0,bought:0};v.paid+=ammoPaid(a);v.bought+=ammoBought(a)}
+  const tp=Object.values(sp).reduce((t,v)=>t+v.paid,0),tb=Object.values(sp).reduce((t,v)=>t+v.bought,0);
+  h+=`<section class="spend"><h2>Ammo spending</h2><div class="srow hd"><span>Caliber</span><span>Rounds bought</span><span>Spent</span><span>Per round</span></div>${Object.values(sp).sort((a,b)=>b.paid-a.paid).map(v=>`<div class="srow"><span>${esc(v.label)}</span><span>${v.bought.toLocaleString()}</span><span>${money(v.paid)||'$0.00'}</span><span>${v.bought&&v.paid?pr(v.paid/v.bought):''}</span></div>`).join('')}<div class="srow tot"><span>All ammo</span><span>${tb.toLocaleString()}</span><span>${money(tp)||'$0.00'}</span><span>${tb&&tp?pr(tp/tb):''}</span></div></section>`;
+ }
+ if(!loaded[k]){h+=`<div class="empty">Loading…</div>`}
+ else if(!rows.length){h+=`<div class="empty">${q?'Nothing matches that search.':k==='firearms'?'No firearms logged yet. Add each gun with its serial number, photos and where it’s stored. Serial numbers stay private to you.':`No ${S[k].noun} entries yet. Tap “Add ${S[k].noun}” to start.`}</div>`}
+ else h+=`<div class="list">${rows.sort((a,b)=>String(b.date||b.acquired||'').localeCompare(String(a.date||a.acquired||''))).map(o=>card(k,o)).join('')}</div>`;
+ $('view').innerHTML=h;
+}
+
+function locView(q){
+ if(!STORED.every(k=>loaded[k]))return '<div class="empty">Loading…</div>';
+ const all=[];for(const k of STORED)for(const o of D[k])all.push({k,o,label:itemName(k,o)});
+ const f=all.filter(x=>match(x.o,q)||x.label.toLowerCase().includes(q));
+ if(!f.length)return `<div class="empty">${q?'Nothing matches that search.':'Nothing logged yet.'}</div>`;
+ const NO='No location yet',g={};for(const x of f){const L=String(x.o.location||'').trim()||NO;(g[L]=g[L]||[]).push(x)}
+ const keys=Object.keys(g).sort((a,b)=>a===NO?1:b===NO?-1:a.localeCompare(b));
+ return `<p class="note">Everything you've logged, by where it's stored. Tap an item to set or change its location and drawer.</p><div class="locs">${keys.map(L=>`<section class="loc"><h2>${esc(L)}<small>${g[L].length} item${g[L].length>1?'s':''}</small></h2>${g[L].sort((a,b)=>String(a.o.spot||'').localeCompare(String(b.o.spot||''),undefined,{numeric:true})).map(x=>`<button type="button" class="lrow" data-k="${x.k}" data-edit="${esc(x.o.id)}"><span class="kind">${KLAB[x.k]}</span><span>${esc(x.label)}</span><span>${esc(x.o.spot||'')}</span></button>`).join('')}</section>`).join('')}</div>`;
+}
+
+function card(k,o){
+ let title='',meta=[],extra='',acts=`<button class="ghost" data-k="${k}" data-edit="${esc(o.id)}">Edit</button>`;
+ const rec=o.receiptId?`<span>Receipt: <b>${esc(recName(o.receiptId))}</b></span>`:'';
+ if(k==='firearms'){
+  title=gunName(o.id);
+  meta=[o.name&&(o.make||o.model)?`<span><b>${esc([o.make,o.model].filter(Boolean).join(' '))}</b></span>`:'',o.kind?`<span>${esc(o.kind)}</span>`:'',o.caliber?`<span><b>${esc(o.caliber)}</b></span>`:'',o.serial?`<span>Serial <b>${esc(o.serial)}</b></span>`:'',
+   `<span>Rounds <b>${num(o.rounds).toLocaleString()}</b></span>`,o.lastCleaned?`<span>Cleaned ${fmtDate(o.lastCleaned)}</span>`:'',o.acquired?`<span>Got ${fmtDate(o.acquired)}</span>`:'',o.from?`<span>From ${esc(o.from)}</span>`:'',o.price?`<span>${money(o.price)}</span>`:'',where(o),rec];
+  const ad=D.gear.filter(x=>x.fits===o.id).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+  const sum=ad.reduce((t,x)=>t+num(x.price)*(num(x.qty)||1),0),all=num(o.price)+sum;
+  extra=picStrip(o)+`<details class="acc" data-acc="${esc(o.id)}"${openAcc.has(o.id)?' open':''}><summary>Accessories (${ad.length}) · <b>${money(all)||'$0.00'}</b> in this gun</summary><div class="in"><div class="ao base"><span>Base price of the gun</span><span>${o.acquired?fmtDate(o.acquired):''}</span><input type="number" step="any" inputmode="decimal" aria-label="Base price" data-base="${esc(o.id)}" value="${o.price??''}" placeholder="0.00"></div>${ad.map(x=>`<div class="ao"><span>${esc(x.name||'Accessory')}${num(x.qty)>1?' × '+num(x.qty):''}${x.serial?' · SN '+esc(x.serial):''}</span><span>${x.date?fmtDate(x.date):''}</span><input type="number" step="any" inputmode="decimal" aria-label="Price of ${esc(x.name||'accessory')}" data-price="${esc(x.id)}" value="${x.price??''}" placeholder="0.00"></div>`).join('')||'<div class="note">No accessories on this gun yet.</div>'}<div class="ao tot"><span>Total in this gun</span><span></span><span>${money(all)||'$0.00'}</span></div><button type="button" class="ghost" data-addon="${esc(o.id)}">Add accessory</button></div></details>`;
+  acts=`<button class="pri" data-shots="${esc(o.id)}">Log shots</button><button class="ghost" data-clean="${esc(o.id)}">Cleaned today</button>`+acts;
+ }else if(k==='ammo'){
+  title=[o.caliber,o.brand].filter(Boolean).join(' · ')||'Ammo';
+  const lowK=new Set(lows().map(l=>l.k));
+  meta=[lowK.has(ckey(o.caliber))?'<span class="tag low">Time to reorder</span>':'',o.line?`<span>${esc(o.line)}</span>`:'',o.grain?`<span>${esc(o.grain)} gr</span>`:'',o.bullet?`<span>${esc(o.bullet)}</span>`:'',`<span><b>${num(o.qty).toLocaleString()}</b> rounds on hand</span>`,ammoBought(o)?`<span>${ammoBought(o).toLocaleString()} bought</span>`:'',ammoPaid(o)?`<span>Paid <b>${money(ammoPaid(o))}</b></span>`:'',perRound(o)?`<span><b>${pr(perRound(o))}</b> a round</span>`:'',o.costBox?`<span>${money(o.costBox)} a box</span>`:'',o.store?`<span>From <b>${esc(o.store)}</b></span>`:'',o.date?`<span>${fmtDate(o.date)}</span>`:'',stTag(o.status),where(o),o.receiptId?`<span>Receipt: <b>${esc(recName(o.receiptId))}</b>${recLink(o.receiptId)}</span>`:''];
+ }else if(k==='gear'){
+  title=o.name||'Add-on';
+  meta=[o.brand?`<span>${esc(o.brand)}</span>`:'',o.cat?`<span>${esc(o.cat)}</span>`:'',o.fits?`<span>On <b>${esc(gunName(o.fits))}</b></span>`:'',o.serial?`<span>Serial <b>${esc(o.serial)}</b></span>`:'',o.price?`<span><b>${money(o.price)}</b>${num(o.qty)>1?' × '+num(o.qty):''}</span>`:'',o.store?`<span>${esc(o.store)}</span>`:'',o.date?`<span>${fmtDate(o.date)}</span>`:'',stTag(o.status),where(o),rec];
+  extra=picStrip(o);
+ }else if(k==='cleaning'){
+  title=o.name||'Cleaning supply';
+  meta=[o.brand?`<span>${esc(o.brand)}</span>`:'',o.kind?`<span>${esc(o.kind)}</span>`:'',o.qty||o.unit?`<span><b>${o.qty?num(o.qty):''}</b>${o.unit?' '+esc(o.unit):''}</span>`:'',o.price?`<span>${money(o.price)}</span>`:'',o.store?`<span>${esc(o.store)}</span>`:'',o.date?`<span>${fmtDate(o.date)}</span>`:'',stTag(o.status),where(o),rec];
+ }else{
+  title=o.store||'Receipt';
+  meta=[o.orderNo?`<span>Order <b>#${esc(o.orderNo)}</b></span>`:'',o.date?`<span>${fmtDate(o.date)}</span>`:'',o.total?`<span>Total <b>${money(o.total)}</b></span>`:'',o.file&&fileLink(o.file,o.fileName,'Open receipt',o.fileDrive)?`<span>${fileLink(o.file,o.fileName,'Open receipt',o.fileDrive)}</span>`:o.driveUrl?'':'<span>No file attached</span>',o.driveUrl&&/^https:\/\//.test(o.driveUrl)?`<span><a href="${esc(o.driveUrl)}" target="_blank" rel="noopener">Copy in Drive</a></span>`:''];
+  const it=String(o.items||'').split('\n').filter(Boolean);if(it.length)extra=`<ul class="items">${it.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+ }
+ return `<article class="card"><div><h3>${esc(title)}</h3><div class="meta">${meta.filter(Boolean).join('')}</div>${extra}${o.notes?`<div class="meta">${esc(o.notes)}</div>`:''}</div><div class="acts">${acts}</div></article>`;
+}
+
+$('view').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.edit)openForm(b.dataset.k||TABS[tab],b.dataset.edit);
+ if(b.dataset.shots)openShots(b.dataset.shots);
+ if(b.dataset.addon)openForm('gear',null,{fits:b.dataset.addon,date:today(),status:'Received'});
+ if(b.dataset.clean)save('firearms',b.dataset.clean,{lastCleaned:today()},'Marked cleaned today');
+ if(b.id==='setAlerts')openAlerts();
+});
+$('view').addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.acc)d.open?openAcc.add(d.dataset.acc):openAcc.delete(d.dataset.acc)},true);
+$('view').addEventListener('change',e=>{const t=e.target,v=t.value===''?null:num(t.value);
+ if(t.dataset.price)save('gear',t.dataset.price,{price:v},'Price saved').catch(()=>toast('That price didn’t save'));
+ if(t.dataset.base)save('firearms',t.dataset.base,{price:v},'Base price saved').catch(()=>toast('That price didn’t save'))});
+$('q').addEventListener('input',render);
+$('add').onclick=()=>{if(TABS[tab])openForm(TABS[tab])};
+
+function opts(list,val){return list.map(([v,t])=>`<option value="${esc(v)}"${v===val?' selected':''}>${esc(t)}</option>`).join('')}
+function fieldHtml([key,lab,type,extra],o){
+ const v=o[key]??'',id='f_'+key,full=type==='textarea'||type==='file'||type==='photos'?'full':'';
+ let inp;
+ if(type==='textarea')inp=`<textarea id="${id}" name="${key}">${esc(v)}</textarea>`;
+ else if(type==='select')inp=`<select id="${id}" name="${key}"><option value=""></option>${opts(extra.map(x=>[x,x]),v)}</select>`;
+ else if(type==='receipt')inp=`<select id="${id}" name="${key}"><option value="">None</option>${opts(D.receipts.map(r=>[r.id,recName(r.id)+(r.date?' · '+r.date:'')]),v)}</select>`;
+ else if(type==='firearm')inp=`<select id="${id}" name="${key}"><option value="">Not on a firearm</option>${opts(D.firearms.map(g=>[g.id,gunName(g.id)]),v)}</select>`;
+ else if(type==='loc')inp=`<input id="${id}" name="${key}" list="locList" autocomplete="off" value="${esc(v)}">`;
+ else if(type==='file')inp=(assets?`<input id="${id}" name="${key}" type="file" accept="${extra}">`:`<div class="note">File uploads aren't available in this view.</div>`)+(v?`<div class="note">Current: ${fileLink(v,o.fileName||'file','',o.fileDrive)||esc(o.fileName||'file')} <label style="display:inline"><input type="checkbox" id="${id}_rm" style="width:auto;min-height:0"> Remove</label></div>`:'');
+ else if(type==='photos'){const p=pics(o);inp=(assets?`<input id="${id}" name="${key}" type="file" accept="image/*" multiple>`:`<div class="note">Photo uploads aren't available in this view.</div>`)+(p.length?`<div class="picedit">${p.map(x=>`<label>${picSrc(x)?`<img alt="" src="${esc(picSrc(x))}">`:'<span>Photo</span>'}<span><input type="checkbox" data-rmpic="${esc(picKey(x))}"> Remove</span></label>`).join('')}</div>`:'')}
+ else inp=`<input id="${id}" name="${key}" type="${type}"${type==='number'?' step="any" inputmode="decimal"':''} value="${esc(v)}">`;
+ return `<label class="${full}"><span>${esc(lab)}</span>${inp}</label>`;
+}
+function openForm(k,id,pre){
+ const o=pre&&!id?pre:(id?{...(D[k].find(x=>x.id===id)||{}),...(pre||{})}:{});
+ dlgState={mode:'form',k,id:id||null};
+ $('frm').innerHTML=`<h2>${id?'Edit':'Add'} ${esc(S[k].noun)}</h2><datalist id="locList">${allLocs().map(l=>`<option value="${esc(l)}">`).join('')}</datalist><div class="grid2">${S[k].fields.map(f=>fieldHtml(f,o)).join('')}</div><p id="ferr" class="note"></p><div class="dlgacts">${id?'<button type="button" class="del" id="fdel">Delete</button>':''}<button type="button" class="ghost" id="fcancel">Cancel</button><button class="pri" id="fsave">Save</button></div>`;
+ $('fcancel').onclick=closeDlg;
+ if(id)$('fdel').onclick=e=>{if(e.target.dataset.sure){del(k,id);closeDlg()}else{e.target.dataset.sure=1;e.target.textContent='Tap again to delete'}};
+ $('frm').onsubmit=async ev=>{ev.preventDefault();$('fsave').disabled=true;$('ferr').textContent='';
+  try{
+   const out={},cur=id?D[k].find(x=>x.id===id)||{}:{};
+   for(const [key,,type] of S[k].fields){
+    const el=$('f_'+key);
+    if(type==='file'){
+     if($('f_'+key+'_rm')?.checked){out[key]=null;out.fileDrive=null;if(key==='file')out.fileName=null}
+     const f=el?.files?.[0];
+     if(f){$('ferr').textContent='Uploading '+f.name+'…';const r=await assets.upload(f,'receipt');out[key]=r.id;out.fileDrive=r.drive?true:null;if(key==='file')out.fileName=f.name}
+     continue}
+    if(type==='photos'){
+     const rm=new Set([...$('frm').querySelectorAll('[data-rmpic]')].filter(c=>c.checked).map(c=>c.dataset.rmpic));
+     const keep=pics(cur).filter(p=>!rm.has(picKey(p)));
+     const fs=[...(el?.files||[])];
+     for(let i=0;i<fs.length;i++){$('ferr').textContent=`Uploading photo ${i+1} of ${fs.length}…`;const r=await assets.upload(fs[i],'photo');keep.push(r.thumb?{d:r.id,t:r.thumb}:r.id)}
+     out.photos=keep;if(cur.photo)out.photo=null;
+     continue}
+    if(!el)continue;
+    out[key]=type==='number'?(el.value===''?null:num(el.value)):el.value.trim();
+   }
+   await save(k,id,out,id?'Saved':'Added');closeDlg();
+  }catch(err){$('ferr').textContent='That didn’t save: '+(err?.message||'try again');$('fsave').disabled=false}
+ };
+ if(!$('dlg').open)$('dlg').showModal();
+}
+function openShots(gid){
+ const g=D.firearms.find(x=>x.id===gid);if(!g)return;
+ dlgState={mode:'shots',id:gid};
+ const am=D.ammo.filter(a=>num(a.qty)>0&&!isWay(a));
+ $('frm').innerHTML=`<h2>Log shots · ${esc(gunName(gid))}</h2><div class="grid2"><label><span>Rounds fired</span><input id="s_n" type="number" inputmode="numeric" min="1" required></label><label><span>Take them out of ammo</span><select id="s_a"><option value="">Don't change ammo</option>${opts(am.map(a=>[a.id,[a.caliber,a.brand,a.grain&&a.grain+' gr'].filter(Boolean).join(' ')+' ('+num(a.qty)+' left)']),am.find(a=>a.caliber&&g.caliber&&ckey(a.caliber)===ckey(g.caliber))?.id)}</select></label></div><p id="ferr" class="note">Now at ${num(g.rounds).toLocaleString()} rounds.</p><div class="dlgacts"><button type="button" class="ghost" id="fcancel">Cancel</button><button class="pri" id="fsave">Add rounds</button></div>`;
+ $('fcancel').onclick=closeDlg;
+ $('frm').onsubmit=async ev=>{ev.preventDefault();const n=Math.round(num($('s_n').value));if(n<=0)return;$('fsave').disabled=true;
+  try{await save('firearms',gid,{rounds:num(g.rounds)+n},'');const aid=$('s_a').value;
+   if(aid){const a=D.ammo.find(x=>x.id===aid);await save('ammo',aid,{qty:Math.max(0,num(a.qty)-n)},'')}
+   toast(`Added ${n} rounds to ${gunName(gid)}`);closeDlg()}catch(err){$('ferr').textContent='That didn’t save: '+(err?.message||'try again');$('fsave').disabled=false}};
+ $('dlg').showModal();
+}
+function openAlerts(){
+ const by=calTotals(),def=num(alertCfg.defaultAt??100);
+ dlgState={mode:'alerts'};
+ $('frm').innerHTML=`<h2>Reorder levels</h2><p class="note">Set the minimum for each caliber. Mail Call tells you it's time to reorder when your rounds, counting what's on the way, drop to this number or below. Set 0 to turn one off.</p><div class="grid2">${Object.entries(by).map(([c,v])=>`<label><span>${esc(v.label)} (${(v.have+v.way).toLocaleString()} now)</span><input data-cal="${esc(c)}" type="number" min="0" step="1" inputmode="numeric" value="${alertAt(c)}"></label>`).join('')}<label><span>Any other caliber</span><input id="al_def" type="number" min="0" step="1" inputmode="numeric" value="${def}"></label></div><p id="ferr" class="note"></p><div class="dlgacts"><button type="button" class="ghost" id="fcancel">Cancel</button><button class="pri" id="fsave">Save</button></div>`;
+ $('fcancel').onclick=closeDlg;
+ $('frm').onsubmit=async ev=>{ev.preventDefault();$('fsave').disabled=true;
+  try{
+   if(!db)throw new Error('your log isn’t connected yet');
+   const nd=$('al_def').value===''?100:Math.max(0,Math.round(num($('al_def').value)));
+   const at={...(alertCfg.at||{})};
+   for(const el of $('frm').querySelectorAll('[data-cal]')){const v=el.value===''?nd:Math.max(0,Math.round(num(el.value)));if(v===nd)delete at[el.dataset.cal];else at[el.dataset.cal]=v}
+   await db.collection('settings').doc('alerts').set({defaultAt:nd,at,updated:Date.now()});
+   toast('Reorder levels saved');closeDlg();
+  }catch(err){$('ferr').textContent='That didn’t save: '+(err?.message||'try again');$('fsave').disabled=false}};
+ $('dlg').showModal();
+}
+function closeDlg(){dlgState=null;if($('dlg').open)$('dlg').close()}
+$('dlg').addEventListener('close',()=>{dlgState=null;render()});
+
+async function save(k,id,patch,msg){
+ if(!db)throw new Error('your log isn’t connected yet');
+ const col=db.collection(S[k].col),now=Date.now();
+ if(id){const cur=D[k].find(x=>x.id===id)||{};const{id:_,...rest}=cur;const body={...rest,...patch,updated:now};for(const x in body)if(body[x]===null)delete body[x];await col.doc(id).set(body)}
+ else{const body={...patch,created:now,updated:now};for(const x in body)if(body[x]===null||body[x]===''||(Array.isArray(body[x])&&!body[x].length))delete body[x];await col.add(body)}
+ if(msg)toast(msg);
+}
+async function del(k,id){
+ const cur=D[k].find(x=>x.id===id);if(!cur||!db)return;const{id:_,...body}=cur;
+ try{await db.collection(S[k].col).doc(id).delete();lastDel={k,id,body};toast('Deleted',true)}catch(e){toast('That didn’t delete. Try again.')}
+}
+let tt;
+function toast(m,undo){$('tmsg').textContent=m;$('tundo').hidden=!undo;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,undo?8000:3000)}
+$('tundo').onclick=async()=>{if(!lastDel)return;const{k,id,body}=lastDel;lastDel=null;$('toast').hidden=true;try{await db.collection(S[k].col).doc(id).set(body);toast('Restored')}catch(e){toast('Couldn’t restore it')}};
+
+function backup(){return JSON.stringify({app:'mail-call',exported:new Date().toISOString(),...D,alerts:alertCfg},null,2)}
+function csv(){const lines=[['Section','Name','Brand / make','Model / line / type','Caliber','Serial','Qty / rounds','Price','Store / from','Date','Status','Location','Drawer / slot','Goes on','Order']];
+ for(const g of D.firearms)lines.push(['Firearm',g.name,g.make,g.model,g.caliber,g.serial,g.rounds,g.price,g.from,g.acquired,'',g.location,g.spot,'',recName(g.receiptId)]);
+ for(const x of D.gear)lines.push(['Scope / add-on',x.name,x.brand,x.cat,'',x.serial,x.qty,x.price,x.store,x.date,x.status,x.location,x.spot,gunName(x.fits),recName(x.receiptId)]);
+ for(const a of D.ammo)lines.push(['Ammo',a.line,a.brand,a.grain?a.grain+' gr':'',a.caliber,'',a.qty,ammoPaid(a)||a.costBox,a.store,a.date,a.status,a.location,a.spot,'',recName(a.receiptId)]);
+ for(const c of D.cleaning)lines.push(['Cleaning',c.name,c.brand,c.kind,'','',[c.qty,c.unit].filter(Boolean).join(' '),c.price,c.store,c.date,c.status,c.location,c.spot,'',recName(c.receiptId)]);
+ for(const r of D.receipts)lines.push(['Receipt',r.store,'','','','',(r.items||'').split('\n').filter(Boolean).length,r.total,r.store,r.date,'','','','',r.orderNo]);
+ return lines.map(l=>l.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(',')).join('\r\n')}
+async function dl(name,data){if(!downloads){toast('Downloads aren’t available here. Use Copy backup.');return}try{await downloads.save({filename:name,data})}catch(e){toast('The download didn’t start.')}}
+$('expJson').onclick=()=>dl('mail-call-backup-'+today()+'.json',backup());
+$('expCsv').onclick=()=>dl('mail-call-'+today()+'.csv',csv());
+$('copyJson').onclick=()=>navigator.clipboard.writeText(backup()).then(()=>toast('Backup copied'),()=>toast('Copy didn’t work here'));
+
+// ---------- Drive version: offline store on this device, synced through the owner's Google Apps Script ----------
+const LK='mailCall.v1',SK='mailCall.sync',COLS=['firearms','ammo','gear','cleaning','receipts','settings'];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const okId=id=>typeof id==='string'&&/^[A-Za-z0-9_.~:@+-]{1,120}$/.test(id)&&id!=='.'&&id!=='..';
+const L={st:null,mem:false,subs:{},
+ blank(){const r={};for(const c of COLS)r[c]={};return{records:r,tombs:{},lastSaved:0}},
+ merge(st,src){
+  for(const c of COLS)for(const rec of Object.values(((src||{}).records||{})[c]||{})){
+   if(!rec||!okId(rec.id))continue;const cur=st.records[c][rec.id],t=st.tombs[c+'/'+rec.id]||0;
+   if(t&&(rec.upd||0)<=t)continue;
+   if(!cur||(rec.upd||0)>=(cur.upd||0))st.records[c][rec.id]=rec}
+  for(const[k,t]of Object.entries((src||{}).tombs||{})){const[c,id]=k.split('/');if(!COLS.includes(c)||typeof t!=='number')continue;if(!(st.tombs[k]>=t))st.tombs[k]=t;const cur=st.records[c][id];if(cur&&(cur.upd||0)<=t)delete st.records[c][id]}},
+ load(){let loc=null;try{loc=JSON.parse(localStorage.getItem(LK)||'null')}catch(e){this.mem=true}const st=this.blank();if(loc){this.merge(st,loc);st.lastSaved=loc.lastSaved||0}this.st=st},
+ persist(){try{localStorage.setItem(LK,JSON.stringify(this.st));this.mem=false}catch(e){this.mem=true}},
+ snap(c){return{docs:Object.values(this.st.records[c]).map(r=>({id:r.id,data:()=>{const{id,...x}=r;return x}})),metadata:{fromCache:false}}},
+ emit(c){for(const cb of this.subs[c]||[])try{cb(this.snap(c))}catch(e){}},
+ emitAll(){for(const c of COLS)this.emit(c)},
+ put(c,id,d){this.st.records[c][id]={...d,id,upd:Date.now()};this.persist();this.emit(c);DS.soon()},
+ rm(c,id){delete this.st.records[c][id];this.st.tombs[c+'/'+id]=Date.now();this.persist();this.emit(c);DS.soon()},
+ changes(){if(!this.st)return 0;const t=this.st.lastSaved||0;let n=0;for(const c of COLS)for(const r of Object.values(this.st.records[c]))if((r.upd||0)>t)n++;for(const v of Object.values(this.st.tombs))if(v>t)n++;return n}};
+const webDb={collection:c=>({onSnapshot(cb){(L.subs[c]=L.subs[c]||[]).push(cb);cb(L.snap(c));return()=>{}},add:async d=>{const id=uid();L.put(c,id,d);return{id}},doc:id=>({set:async d=>L.put(c,id,d),delete:async()=>L.rm(c,id)})})};
+const webDl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}};
+async function shrink(file,max,q){try{const bm=await createImageBitmap(file);const sc=Math.min(1,max/Math.max(bm.width,bm.height));const cv=document.createElement('canvas');cv.width=Math.round(bm.width*sc);cv.height=Math.round(bm.height*sc);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);return await new Promise(r=>cv.toBlob(b=>r(b||file),'image/jpeg',q))}catch(e){return file}}
+const toDataUrl=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result));r.onerror=()=>no(new Error('couldn’t read that file'));r.readAsDataURL(b)});
+function syncStatus(){if(!WEB||!L.st)return;const n=L.changes();let m;
+ if(!DS.cfg)m='Not linked to your Google Drive yet';else if(DS.busy)m='Syncing…';
+ else if(navigator.onLine===false)m=n?`Offline · ${n} change${n>1?'s':''} will sync when you’re online`:'Offline · everything is saved on this device';
+ else if(DS.err)m='Couldn’t sync: '+DS.err;
+ else m=n?`${n} change${n>1?'s':''} waiting to sync`:DS.last?'Synced with your Google Drive at '+new Date(DS.last).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Linked to your Google Drive';
+ $('sync').textContent=m+(L.mem?' · this browser can’t keep your log, so stay online while you work':'');$('linkp').hidden=!!DS.cfg;$('unlink').hidden=!DS.cfg}
+const DS={cfg:null,busy:false,t:null,last:0,err:'',again:false,
+ init(){try{this.cfg=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){}
+  if(/setup=/.test(location.hash||'')){this.link(location.hash);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+  addEventListener('online',()=>this.now());addEventListener('offline',syncStatus);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')this.now()});
+  setInterval(()=>this.now(),90000);syncStatus();this.now()},
+ link(str){const m=String(str||'').match(/setup=([A-Za-z0-9_-]+)/);let ok=false;
+  if(m){try{const o=JSON.parse(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')));
+   if(/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(o.u)&&typeof o.k==='string'&&/^[A-Za-z0-9]{24,}$/.test(o.k)){this.cfg={u:o.u,k:o.k};ok=true;try{localStorage.setItem(SK,JSON.stringify(this.cfg))}catch(e){}}}catch(e){}}
+  toast(ok?'This device is linked to your Google Drive':'That setup link doesn’t look right');syncStatus();if(ok)this.now();return ok},
+ forget(){this.cfg=null;try{localStorage.removeItem(SK)}catch(e){}syncStatus()},
+ soon(){if(!WEB)return;syncStatus();clearTimeout(this.t);this.t=setTimeout(()=>this.now(),1500)},
+ async call(body){const r=await fetch(this.cfg.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,k:this.cfg.k}),redirect:'follow'});
+  let o;try{o=await r.json()}catch(e){throw new Error('Google didn’t answer')}if(!o||!o.ok)throw new Error((o&&o.error)||'sync refused');return o},
+ async now(){if(!WEB||!this.cfg||!L.st)return;if(this.busy){this.again=true;return}if(navigator.onLine===false){syncStatus();return}
+  this.busy=true;syncStatus();const sent=Date.now();
+  try{const o=await this.call({op:'sync',state:{records:L.st.records,tombs:L.st.tombs}});
+   L.merge(L.st,o.state||{});L.st.lastSaved=sent;this.last=Date.now();this.err='';L.persist();L.emitAll()}
+  catch(e){this.err=String(e&&e.message||e)}
+  finally{this.busy=false;syncStatus();if(this.again){this.again=false;this.soon()}}},
+ async upload(file,kind){if(!this.cfg)throw new Error('link this device to your Google Drive first');if(navigator.onLine===false)throw new Error('you’re offline, so add it when you’re back online');
+  const img=/^image\//.test(file.type)&&!/gif|svg/.test(file.type);const big=img?await shrink(file,2000,.85):file;
+  const o=await this.call({op:'upload',kind:kind==='photo'?'photo':'receipt',name:file.name||'file',type:big.type||file.type,data:(await toDataUrl(big)).split(',')[1]});
+  const r={id:o.id,drive:true};if(kind==='photo'&&img)r.thumb=await toDataUrl(await shrink(file,480,.72));return r}};
+function webSetup(){
+ L.load();DS.init();
+ $('linkgo').onclick=()=>{if(DS.link($('linkin').value))$('linkin').value=''};
+ $('unlink').onclick=e=>{if(e.target.dataset.sure){DS.forget();e.target.dataset.sure='';e.target.textContent='Unlink this device'}else{e.target.dataset.sure=1;e.target.textContent='Tap again to unlink'}};
+ $('privacy').textContent='Your log is kept on this device and in your own Google Drive, never on GitHub. Serial numbers, photos and receipts stay private to you.';
+ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ let deferred=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').hidden=false});
+ $('install').onclick=async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('install').hidden=true};
+ if(!standalone&&/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document){$('inst').hidden=false;$('inst').textContent='To install on this iPhone or iPad, tap the Share button, then Add to Home Screen.'}
+}
+function start(hd){
+ route();
+ const c=window.claude;
+ const timer=setTimeout(()=>{$('sync').textContent='Can’t reach your log yet. Check your connection.'},10000);
+ if(WEB)webSetup();
+ const dbp=WEB?Promise.resolve(webDb):c?.use?.('db');
+ dbp?.then(d=>{
+  db=d;if(!db){clearTimeout(timer);$('sync').textContent='Sign in to Claude to see your log.';for(const k in D)loaded[k]=1;render();return}
+  for(const k in D){
+   db.collection(S[k].col).onSnapshot(s=>{
+    D[k]=s.docs.map(x=>({...x.data(),id:x.id}));loaded[k]=1;
+    if(!s.metadata.fromCache){clearTimeout(timer);if(WEB)syncStatus();else $('sync').textContent='Saved to your account and synced'}
+    if(!$('dlg').open)render();else stats();
+   },e=>{clearTimeout(timer);loaded[k]=1;$('sync').textContent='Your log can’t load right now.';render()});
+  }
+  db.collection('settings').onSnapshot(s=>{const d=s.docs.find(x=>x.id==='alerts');alertCfg={defaultAt:100,at:{},...(d?d.data():{})};if(!$('dlg').open)render();else stats()},()=>{});
+  if(hd?.dlg?.mode==='form')setTimeout(()=>openForm(hd.dlg.k,hd.dlg.id,hd.dlg.vals),800);
+ });
+ if(WEB){assets={upload:(f,k)=>DS.upload(f,k)};downloads=webDl}
+ else{c?.use?.('assets').then(a=>{assets=a});
+ c?.use?.('downloads').then(d=>{downloads=d})}
+ if(!WEB)c?.use?.('desktop').then(async d=>{const st=await d?.install?.state?.().catch(()=>null);
+  if(st==='available'){$('install').hidden=false;$('install').onclick=()=>d.install.request().catch(()=>{})}
+  else if(st==='installed'&&d.install.open){$('install').hidden=false;$('install').textContent='Open app';$('install').onclick=()=>d.install.open().catch(()=>{})}});
+ c?.hot?.snapshot?.(()=>{
+  if(dlgState?.mode!=='form')return{};
+  const vals={};for(const [key,,type] of S[dlgState.k].fields){if(type==='file'||type==='photos')continue;const el=$('f_'+key);if(el)vals[key]=el.value}
+  return{dlg:{...dlgState,vals}}});
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
