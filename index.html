@@ -17,6 +17,17 @@
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 [hidden]{display:none!important}
+.rcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.rcal .dn{font-size:12px;color:var(--mute);text-align:center}
+.rcal button{min-height:58px;padding:4px;display:grid;align-content:start;gap:2px;text-align:left;font-size:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--ink)}
+.rcal button.has{border-color:var(--red,#d62820)}
+.rcal button.sel{outline:2px solid var(--red,#d62820)}
+.rcal button.out{visibility:hidden}
+.rcal b{font-size:14px}
+.rtop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.rtot{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:8px;margin-top:8px}
+.rtot div{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px}
+.rtot b{display:block;font-size:20px}
 .stat[data-rep]{cursor:pointer}
 .stat[data-rep]:hover,.stat[data-rep]:focus-visible{outline:2px solid var(--red,#d62820);outline-offset:2px}
 .rtab{width:100%;border-collapse:collapse;font-size:14px}
@@ -204,7 +215,7 @@ footer{font-size:14px;color:var(--mute);padding-top:24px}
     </div>
     <a id="lowBanner" class="lowban" href="#ammo" hidden aria-live="polite"></a>
     <nav id="tabs">
-      <a href="#firearms">Firearms</a><a href="#scopes">Scopes</a><a href="#addons">Accessories</a><a href="#ammo">Ammo</a><a href="#cleaning">Cleaning</a><a href="#targets">Targets</a><a href="#range">Shot targets</a><a href="#locations">Locations</a><a href="#receipts">Receipts</a>
+      <a href="#firearms">Firearms</a><a href="#scopes">Scopes</a><a href="#addons">Accessories</a><a href="#ammo">Ammo</a><a href="#cleaning">Cleaning</a><a href="#targets">Targets</a><a href="#range">Range days</a><a href="#locations">Locations</a><a href="#receipts">Receipts</a>
     </nav>
   </div>
 </header>
@@ -268,12 +279,13 @@ const S={
  targets:{noun:'target',col:'gear',grp:'target',fields:[
   ['name','Target','text'],['brand','Brand','text'],
   ['cat','Type','select',['Paper','Steel','Reactive / splatter','Self-healing','Foam / 3D','Clay','Stand or frame','Target holder','Other']],
-  ['size','Size','text'],['qty','Quantity on hand','number'],['price','Price paid','number'],['store','Store','text'],
+  ['size','Size','text'],['qty','Quantity on hand','number'],['price','Price paid','number'],['bought','How many came in the pack','number'],['store','Store','text'],
   ['date','Date bought','date'],['status','Status','select',['Ordered','Shipped','Received','Running low','Used up']],...LOC,
   ['photos','Photos','photos'],['receiptId','Receipt','receipt'],['notes','Notes','textarea']]},
- range:{noun:'shot target',col:'gear',grp:'range',fields:[
-  ['date','Date shot','date'],['fits','Firearm used','firearm'],['ammo','Ammo used','text'],['distance','Distance (yards)','text'],
-  ['rounds','Rounds fired','number'],['group','Group size','text'],['name','Target used','text'],['place','Range or place','text'],
+ range:{noun:'range day',col:'gear',grp:'range',fields:[
+  ['date','Date at the range','date'],['fits','Firearm used','firearm'],['ammoId','Ammo used','ammopick'],['rounds','Rounds fired','number'],
+  ['targetId','Targets used','targetpick'],['targetsUsed','How many targets','number'],['cleanId','Cleaning supply used up','cleanpick'],['cleanUsed','How many used up','number'],
+  ['distance','Distance (yards)','text'],['group','Group size','text'],['place','Range or place','text'],
   ['photos','Photos of the target','photos'],['notes','Notes','textarea']]},
  ammo:{noun:'ammo',col:'ammo',fields:[
   ['caliber','Caliber','text'],['brand','Brand','text'],['line','Product line','text'],['grain','Grain','number'],
@@ -284,7 +296,7 @@ const S={
  cleaning:{noun:'cleaning supply',col:'cleaning',fields:[
   ['name','Item','text'],['brand','Brand','text'],
   ['kind','Type','select',['Solvent','Lubricant / oil','CLP','Patches','Brushes / jags','Bore snake','Cleaning rod','Mat','Kit','Rags / swabs','Other']],
-  ['qty','Quantity','number'],['unit','Size or unit (4 oz, pack of 100…)','text'],['price','Price paid','number'],['store','Store','text'],
+  ['qty','Quantity','number'],['unit','Size or unit (4 oz, pack of 100…)','text'],['price','Price paid','number'],['bought','How many you bought','number'],['store','Store','text'],
   ['date','Date bought','date'],['status','Status','select',['Ordered','Shipped','Received','Running low','Used up']],...LOC,
   ['photos','Photos','photos'],['receiptId','Receipt','receipt'],['notes','Notes','textarea']]},
  receipts:{noun:'receipt',col:'receipts',fields:[
@@ -293,7 +305,7 @@ const S={
   ['file','Receipt file (photo or PDF)','file','image/*,application/pdf'],['items','Items (one per line)','textarea'],['notes','Notes','textarea']]}
 };
 const TABS={firearms:'firearms',scopes:'scopes',addons:'gear',ammo:'ammo',cleaning:'cleaning',targets:'targets',range:'range',locations:'',receipts:'receipts'};
-const KLAB={firearms:'Firearm',scopes:'Scope',gear:'Accessory',targets:'Target',range:'Shot target',ammo:'Ammo',cleaning:'Cleaning'};
+const KLAB={firearms:'Firearm',scopes:'Scope',gear:'Accessory',targets:'Target',range:'Range day',ammo:'Ammo',cleaning:'Cleaning'};
 const grpOf=o=>o.grp||(o.cat==='Optic'?'scope':'acc');
 const kOf=(k,o)=>k!=='gear'?k:({scope:'scopes',target:'targets',range:'range'}[grpOf(o)]||'gear');
 const inK=(k,o)=>S[k].col!=='gear'||kOf('gear',o)===k;
@@ -358,7 +370,7 @@ function render(){
  stats();
  const q=$('q').value.trim().toLowerCase();
  if(tab==='locations'){$('view').innerHTML=locView(q);return}
- const k=TABS[tab],rows=D[S[k].col].filter(o=>inK(k,o)&&match(o,q));
+ const k=TABS[tab],rows=D[S[k].col].filter(o=>inK(k,o)&&match(o,q)&&(k!=='range'||!rDay||o.date===rDay));
  let h='';
  if(k==='ammo'&&(D.ammo.length||D.firearms.some(g=>g.caliber))){
   const by=calTotals();
@@ -368,6 +380,7 @@ function render(){
   const tp=Object.values(sp).reduce((t,v)=>t+v.paid,0),tb=Object.values(sp).reduce((t,v)=>t+v.bought,0);
   h+=`<section class="spend"><h2>Ammo spending</h2><div class="srow hd"><span>Caliber</span><span>Rounds bought</span><span>Spent</span><span>Per round</span></div>${Object.values(sp).sort((a,b)=>b.paid-a.paid).map(v=>`<div class="srow"><span>${esc(v.label)}</span><span>${v.bought.toLocaleString()}</span><span>${money(v.paid)||'$0.00'}</span><span>${v.bought&&v.paid?pr(v.paid/v.bought):''}</span></div>`).join('')}<div class="srow tot"><span>All ammo</span><span>${tb.toLocaleString()}</span><span>${money(tp)||'$0.00'}</span><span>${tb&&tp?pr(tp/tb):''}</span></div></section>`;
  }
+ if(k==='range'&&loaded.gear&&loaded.ammo)h+=rangePanel();
  if(!loaded[S[k].col]){h+=`<div class="empty">Loading…</div>`}
  else if(!rows.length){h+=`<div class="empty">${q?'Nothing matches that search.':k==='firearms'?'No firearms logged yet. Add each gun with its serial number, photos and where it’s stored. Serial numbers stay private to you.':`No ${S[k].noun} entries yet. Tap “Add ${S[k].noun}” to start.`}</div>`}
  else h+=`<div class="list">${rows.sort((a,b)=>String(b.date||b.acquired||'').localeCompare(String(a.date||a.acquired||''))).map(o=>card(k,o)).join('')}</div>`;
@@ -409,8 +422,8 @@ function card(k,o){
   meta=[o.brand?`<span>${esc(o.brand)}</span>`:'',o.cat?`<span>${esc(o.cat)}</span>`:'',o.power?`<span><b>${esc(o.power)}</b></span>`:'',o.reticle?`<span>Reticle ${esc(o.reticle)}</span>`:'',o.fits?`<span>Mounted on <b>${esc(gunName(o.fits))}</b></span>`:'',o.mount?`<span>${esc(o.mount)}</span>`:'',o.serial?`<span>Serial <b>${esc(o.serial)}</b></span>`:'',o.zero?`<span>Zero ${esc(o.zero)}</span>`:'',o.price?`<span><b>${money(o.price)}</b></span>`:'',o.store?`<span>${esc(o.store)}</span>`:'',o.date?`<span>${fmtDate(o.date)}</span>`:'',stTag(o.status),where(o),rec];
   extra=picStrip(o);
  }else if(k==='range'){
-  title=[o.date?fmtDate(o.date):'',o.fits?gunName(o.fits):''].filter(Boolean).join(' · ')||'Shot target';
-  meta=[o.distance?`<span><b>${esc(o.distance)}</b> yd</span>`:'',o.rounds?`<span>${num(o.rounds).toLocaleString()} rounds</span>`:'',o.group?`<span>Group <b>${esc(o.group)}</b></span>`:'',o.ammo?`<span>${esc(o.ammo)}</span>`:'',o.name?`<span>${esc(o.name)}</span>`:'',o.place?`<span>${esc(o.place)}</span>`:''];
+  title=[o.date?fmtDate(o.date):'',o.fits?gunName(o.fits):''].filter(Boolean).join(' · ')||'Range day';
+  meta=[o.rounds?`<span><b>${num(o.rounds).toLocaleString()}</b> rounds</span>`:'',o.ammoId?`<span>${esc(refName('ammopick',o.ammoId))}</span>`:o.ammo?`<span>${esc(o.ammo)}</span>`:'',o.targetsUsed?`<span>${num(o.targetsUsed)} × ${esc(refName('targetpick',o.targetId)||'target')}</span>`:o.name?`<span>${esc(o.name)}</span>`:'',o.cleanUsed?`<span>${num(o.cleanUsed)} × ${esc(refName('cleanpick',o.cleanId))}</span>`:'',useCost(o)?`<span>Cost <b>${money(useCost(o))}</b></span>`:'',o.distance?`<span>${esc(o.distance)} yd</span>`:'',o.group?`<span>Group <b>${esc(o.group)}</b></span>`:'',o.place?`<span>${esc(o.place)}</span>`:''];
   extra=picStrip(o);
  }else if(k==='targets'){
   title=o.name||'Target';
@@ -431,7 +444,7 @@ $('view').addEventListener('click',e=>{
  const b=e.target.closest('button');
  if(!b){if(e.target.closest('a,input,select,textarea,summary,details,label'))return;const c=e.target.closest('article.card');if(c&&c.dataset.ck)openDetail(c.dataset.ck,c.dataset.cid);return}
  if(b.dataset.edit)openForm(b.dataset.k||TABS[tab],b.dataset.edit);
- if(b.dataset.shots)openShots(b.dataset.shots);
+ if(b.dataset.shots)openForm('range',null,{date:today(),fits:b.dataset.shots});
  if(b.dataset.view)openView(b.dataset.view,b.dataset.vk);
  if(b.dataset.reread)rereadReceipt(b.dataset.reread);
  if(b.dataset.cam)camToItem(b.dataset.k||TABS[tab],b.dataset.cam);
@@ -444,7 +457,7 @@ $('view').addEventListener('change',e=>{const t=e.target,v=t.value===''?null:num
  if(t.dataset.price)save('gear',t.dataset.price,{price:v},'Price saved').catch(()=>toast('That price didn’t save'));
  if(t.dataset.base)save('firearms',t.dataset.base,{price:v},'Base price saved').catch(()=>toast('That price didn’t save'))});
 $('q').addEventListener('input',render);
-$('add').onclick=()=>{if(TABS[tab]==='receipts'){openScan();return}if(TABS[tab])openForm(TABS[tab],null,TABS[tab]==='range'?{date:today()}:undefined)};
+$('add').onclick=()=>{if(TABS[tab]==='receipts'){openScan();return}if(TABS[tab])openForm(TABS[tab],null,TABS[tab]==='range'?{date:rDay||today()}:undefined)};
 
 function opts(list,val){return list.map(([v,t])=>`<option value="${esc(v)}"${v===val?' selected':''}>${esc(t)}</option>`).join('')}
 function fieldHtml([key,lab,type,extra],o){
@@ -452,6 +465,9 @@ function fieldHtml([key,lab,type,extra],o){
  let inp;
  if(type==='textarea')inp=`<textarea id="${id}" name="${key}">${esc(v)}</textarea>`;
  else if(type==='select')inp=`<select id="${id}" name="${key}"><option value=""></option>${opts((v&&!extra.includes(v)?[...extra,v]:extra).map(x=>[x,x]),v)}</select>`;
+ else if(type==='ammopick')inp=`<select id="${id}" name="${key}"><option value="">None</option>${opts(D.ammo.map(a=>[a.id,ammoLabel(a)+' ('+num(a.qty).toLocaleString()+' left)']),v)}</select>`;
+ else if(type==='targetpick')inp=`<select id="${id}" name="${key}"><option value="">None</option>${opts(D.gear.filter(x=>grpOf(x)==='target').map(x=>[x.id,(x.name||'Target')+(x.qty!=null&&x.qty!==''?' ('+num(x.qty)+' left)':'')]),v)}</select>`;
+ else if(type==='cleanpick')inp=`<select id="${id}" name="${key}"><option value="">None</option>${opts(D.cleaning.map(x=>[x.id,(x.name||'Cleaning supply')+(x.qty!=null&&x.qty!==''?' ('+num(x.qty)+' left)':'')]),v)}</select>`;
  else if(type==='receipt')inp=`<select id="${id}" name="${key}"><option value="">None</option>${opts(D.receipts.map(r=>[r.id,recName(r.id)+(r.date?' · '+r.date:'')]),v)}</select>`;
  else if(type==='firearm'){const cs=goesCats();inp=`<select id="${id}" name="${key}" data-goes="1"><option value="">Not on anything yet</option>${D.firearms.length?`<optgroup label="Firearms">${opts(D.firearms.map(g=>[g.id,gunName(g.id)]),v)}</optgroup>`:''}${cs.length?`<optgroup label="Your categories">${opts(cs.map(c=>['cat:'+c,c]),v)}</optgroup>`:''}<option value="__new">Add a category…</option></select><input id="${id}_new" autocomplete="off" placeholder="New category, like Range bag or All 9mm pistols" aria-label="New category name" hidden style="margin-top:6px">`}
  else if(type==='loc')inp=`<input id="${id}" name="${key}" list="locList" autocomplete="off" value="${esc(v)}">`;
@@ -488,6 +504,7 @@ function openForm(k,id,pre){
     out[key]=type==='number'?(el.value===''?null:num(el.value)):el.value.trim();
    }
    if(S[k].grp)out.grp=S[k].grp;
+   if(k==='range')await rangeApply(cur,out);
    await save(k,id,out,id?'Saved':'Added');closeDlg();
   }catch(err){$('ferr').textContent='That didn’t save: '+(err?.message||'try again');$('fsave').disabled=false}
  };
@@ -528,7 +545,7 @@ function vidThumb(f){return new Promise(res=>{try{const v=document.createElement
  v.onloadeddata=()=>{try{v.currentTime=Math.min(0.5,(v.duration||1)/2)}catch(e){done('')}};
  v.onseeked=()=>{try{const sc=Math.min(1,480/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);c.getContext('2d').drawImage(v,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',.7))}catch(e){done('')}};
  v.onerror=()=>done('');setTimeout(()=>done(''),5000);v.src=u}catch(e){res('')}})}
-const APPV='19';
+const APPV='20';
 const mb=f=>(f.size/1048576).toFixed(1)+' MB';
 // Apple photos (HEIC) are turned into JPEG so every browser can show and read them.
 const HEIC2ANY='https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
@@ -777,12 +794,13 @@ if(WEB){$('updnow').hidden=false;$('updnow').onclick=async()=>{toast('Getting th
  location.replace(location.pathname+'?v='+Date.now())}}
 const MONEYK=/^(price|costBox|paid|subtotal|discount|shipping|tax|total)$/;
 function fmtVal(k,key,type,v,o){if(v==null||v==='')return'';
- if(type==='date')return fmtDate(v);if(type==='firearm')return esc(gunName(v));if(type==='receipt')return esc(recName(v))+recLink(v);
+ if(type==='ammopick'||type==='targetpick'||type==='cleanpick')return esc(refName(type,v));if(type==='date')return fmtDate(v);if(type==='firearm')return esc(gunName(v));if(type==='receipt')return esc(recName(v))+recLink(v);
  if(type==='number')return MONEYK.test(key)?money(v):num(v).toLocaleString();if(type==='file')return fileLink(v,o.fileName,o.fileName||'Open file',o.fileDrive)||esc(o.fileName||'File');
  return esc(v).replace(/\n/g,'<br>')}
 function openDetail(k,id){const o=D[S[k].col].find(x=>x.id===id);if(!o)return;
  const rows=[];for(const[key,lab,type]of S[k].fields){if(type==='photos'||key==='notes'||key==='items')continue;const v=fmtVal(k,key,type,o[key],o);if(v)rows.push(`<dt>${esc(lab)}</dt><dd>${v}</dd>`)}
  let extra='';
+ if(k==='range'){if(o.costAmmo)rows.push('<dt>Ammo cost</dt><dd>'+money(o.costAmmo)+'</dd>');if(o.costTargets)rows.push('<dt>Targets cost</dt><dd>'+money(o.costTargets)+'</dd>');if(o.costClean)rows.push('<dt>Cleaning cost</dt><dd>'+money(o.costClean)+'</dd>');if(useCost(o))rows.push('<dt>Total cost</dt><dd><b>'+money(useCost(o))+'</b></dd>')}
  if(k==='ammo'){const pr1=perRound(o);if(ammoPaid(o))rows.push(`<dt>Total paid</dt><dd>${money(ammoPaid(o))}</dd>`);if(pr1)rows.push(`<dt>Per round</dt><dd>${pr(pr1)}</dd>`)}
  if(k==='firearms'){const on=g=>D.gear.filter(x=>x.fits===o.id&&grpOf(x)===g),tot=l=>l.reduce((t,x)=>t+num(x.price)*(num(x.qty)||1),0),sc=on('scope'),ac=on('acc');
   const lst=(l,h)=>l.length?`<div class="dsec"><h3>${h} (${l.length}) · ${money(tot(l))||'$0.00'}</h3><div class="dlist">${l.map(x=>`<div class="r"><span>${esc(x.name||'')}${num(x.qty)>1?' × '+num(x.qty):''}${x.serial?' · SN '+esc(x.serial):''}</span><span>${money(num(x.price)*(num(x.qty)||1))}</span></div>`).join('')}</div></div>`:'';
@@ -827,7 +845,7 @@ function repData(key){const T=(h,cols,rows,foot,num)=>({h,cols,rows,foot,num:num
  if(key==='all'){const t=[];
   for(const[k,c]of[['firearms','firearms'],['scopes','gear'],['gear','gear'],['ammo','ammo'],['cleaning','cleaning'],['targets','gear'],['range','gear'],['receipts','receipts']]){
    const flds=S[k].fields.filter(f=>!['photos','file','notes'].includes(f[2])&&f[0]!=='notes');const list=D[c].filter(o=>inK(k,o));if(!list.length)continue;
-   t.push(T(k==='gear'?'Accessories':k==='range'?'Shot targets':KLAB[k]?KLAB[k]+(k==='ammo'?'':'s'):'Receipts',flds.map(f=>f[1].replace(/\s*\(.*\)$/,'')),list.map(o=>flds.map(([key,,type])=>type==='date'?fmtDateTxt(o[key]):type==='firearm'?gunName(o[key]):type==='receipt'?recName(o[key]):type==='number'&&MONEYK.test(key)?money(o[key]):cell(o[key]))),null,flds.map((f,i)=>f[2]==='number'?i:-1).filter(i=>i>=0)))}
+   t.push(T(k==='gear'?'Accessories':k==='range'?'Shot targets':KLAB[k]?KLAB[k]+(k==='ammo'?'':'s'):'Receipts',flds.map(f=>f[1].replace(/\s*\(.*\)$/,'')),list.map(o=>flds.map(([key,,type])=>type==='date'?fmtDateTxt(o[key]):/pick$/.test(type)?refName(type,o[key]):type==='firearm'?gunName(o[key]):type==='receipt'?recName(o[key]):type==='number'&&MONEYK.test(key)?money(o[key]):cell(o[key]))),null,flds.map((f,i)=>f[2]==='number'?i:-1).filter(i=>i>=0)))}
   return{title:'Mail Call',sub:'Everything in your log',tables:t}}}
 const fmtDateTxt=s=>s?String(fmtDate(s)).replace(/<[^>]+>/g,''):'';
 function repHtml(d,print){return d.tables.map(t=>`<${print?'h2':'h3'}>${esc(t.h)}</${print?'h2':'h3'}>${t.rows.length?`<table class="rtab"><thead><tr>${t.cols.map((c,i)=>`<th${t.num.includes(i)?' class="n"':''}>${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r=>`<tr>${r.map((v,i)=>`<td${t.num.includes(i)?' class="n"':''}>${esc(cell(v))}</td>`).join('')}</tr>`).join('')}</tbody>${t.foot?`<tfoot><tr>${t.foot.map((v,i)=>`<td${t.num.includes(i)?' class="n"':''}>${esc(cell(v))}</td>`).join('')}</tr></tfoot>`:''}</table>`:'<p class="note">Nothing here yet.</p>'}`).join('')}
@@ -844,6 +862,45 @@ function openReport(key){const d=repData(key);if(!d)return;const fn=d.title.toLo
 document.querySelector('.stats').addEventListener('click',e=>{const t=e.target.closest('[data-rep]');if(t)openReport(t.dataset.rep)});
 document.querySelector('.stats').addEventListener('keydown',e=>{const t=e.target.closest('[data-rep]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openReport(t.dataset.rep)}});
 $('pdfAll').onclick=()=>repPdf(repData('all'));
+// ---------- Range days: what you used, what it cost, and what's left ----------
+let rMonth=today().slice(0,7),rDay=null;
+const ammoLabel=a=>[a.caliber,a.brand,a.line,a.grain&&a.grain+' gr'].filter(Boolean).join(' ')||'Ammo';
+function refName(type,id){if(!id)return'';if(type==='ammopick'){const a=D.ammo.find(x=>x.id===id);return a?ammoLabel(a):''}const x=(type==='cleanpick'?D.cleaning:D.gear).find(y=>y.id===id);return x?(x.name||''):''}
+const unitCost=x=>{if(!x||!num(x.price))return 0;return num(x.price)/(num(x.bought)||1)};
+const useCost=o=>num(o.costAmmo)+num(o.costTargets)+num(o.costClean);
+async function rangeApply(prev,next){
+ // Take back what the old entry used, then take out what this one uses.
+ const A=prev&&prev.applied||{},adj={};const add=(col,id,key,n)=>{if(!id||!n)return;const k=col+'|'+id+'|'+key;adj[k]=(adj[k]||0)+n};
+ add('ammo',A.a,'qty',+num(A.r));add('firearms',A.g,'rounds',-num(A.r));add('gear',A.t,'qty',+num(A.tu));add('cleaning',A.c,'qty',+num(A.cu));
+ const r=Math.max(0,Math.round(num(next.rounds))),tu=Math.max(0,Math.round(num(next.targetsUsed))),cu=Math.max(0,num(next.cleanUsed));
+ const am=D.ammo.find(x=>x.id===next.ammoId),tg=D.gear.find(x=>x.id===next.targetId),cl=D.cleaning.find(x=>x.id===next.cleanId);
+ if(next.date!==undefined||Object.keys(next).length){
+  add('ammo',am&&am.id,'qty',-r);add('firearms',next.fits&&!String(next.fits).startsWith('cat:')?next.fits:null,'rounds',r);add('gear',tg&&tg.id,'qty',-tu);add('cleaning',cl&&cl.id,'qty',-cu);
+  next.costAmmo=am&&r?Math.round(r*perRound(am)*100)/100:null;next.costTargets=tg&&tu?Math.round(tu*unitCost(tg)*100)/100:null;next.costClean=cl&&cu?Math.round(cu*unitCost(cl)*100)/100:null;
+  next.applied={a:am&&r?am.id:null,r,g:next.fits&&!String(next.fits).startsWith('cat:')?next.fits:null,t:tg&&tu?tg.id:null,tu,c:cl&&cu?cl.id:null,cu}}
+ const kk={ammo:'ammo',firearms:'firearms',gear:'gear',cleaning:'cleaning'};
+ for(const[key,n]of Object.entries(adj)){if(!n)continue;const[col,id,f]=key.split('|');const x=D[col].find(y=>y.id===id);if(!x)continue;
+  const v=Math.max(0,Math.round((num(x[f])+n)*100)/100);const k=col==='gear'?kOf('gear',x):kk[col];await save(k,id,{[f]:v},'')}}
+function rangePanel(){
+ const R=D.gear.filter(x=>grpOf(x)==='range');const by={};for(const o of R){if(!o.date)continue;const d=by[o.date]=by[o.date]||{r:0,c:0,n:0};d.r+=num(o.rounds);d.c+=useCost(o);d.n++}
+ const[y,m]=rMonth.split('-').map(Number),first=new Date(y,m-1,1),days=new Date(y,m,0).getDate(),lead=first.getDay();
+ let cells=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<span class="dn">${d}</span>`).join('');for(let i=0;i<lead;i++)cells+='<button type="button" class="out" tabindex="-1"></button>';
+ let mr=0,mc=0;for(let d=1;d<=days;d++){const ds=`${rMonth}-${String(d).padStart(2,'0')}`,v=by[ds];if(v){mr+=v.r;mc+=v.c}
+  cells+=`<button type="button" data-rday="${ds}" class="${v?'has':''}${rDay===ds?' sel':''}" aria-label="${ds}"><b>${d}</b>${v?`<span>${v.r.toLocaleString()} rds</span><span>${money(v.c)}</span>`:''}</button>`}
+ let day='';if(rDay){const L=R.filter(o=>o.date===rDay),rr=L.reduce((t,o)=>t+num(o.rounds),0),cc=L.reduce((t,o)=>t+useCost(o),0);
+  const left=[...new Set(L.map(o=>o.ammoId).filter(Boolean))].map(id=>{const a=D.ammo.find(x=>x.id===id);const used=L.filter(o=>o.ammoId===id).reduce((t,o)=>t+num(o.rounds),0);return a?`<div><b>${used.toLocaleString()}</b>${esc(ammoLabel(a))} used · ${num(a.qty).toLocaleString()} left</div>`:''}).join('');
+  const tl=[...new Set(L.map(o=>o.targetId).filter(Boolean))].map(id=>{const t=D.gear.find(x=>x.id===id);const used=L.filter(o=>o.targetId===id).reduce((s,o)=>s+num(o.targetsUsed),0);return t?`<div><b>${used}</b>${esc(t.name||'Targets')} used · ${num(t.qty)} left</div>`:''}).join('');
+  day=`<div class="dsec"><div class="rtop"><h3>${fmtDate(rDay)}</h3><span><button type="button" class="pri" data-raddday="${rDay}">Log for this day</button> <button type="button" class="ghost" data-rclear="1">Show all days</button></span></div><div class="rtot"><div><b>${rr.toLocaleString()}</b>rounds that day</div><div><b>${money(cc)||'$0.00'}</b>cost that day</div>${left}${tl}</div></div>`}
+ const allR=R.reduce((t,o)=>t+num(o.rounds),0),ua=R.reduce((t,o)=>t+num(o.costAmmo),0),ut=R.reduce((t,o)=>t+num(o.costTargets),0),uc=R.reduce((t,o)=>t+num(o.costClean),0);
+ const ba=D.ammo.reduce((t,a)=>t+ammoPaid(a),0),bt=D.gear.filter(x=>grpOf(x)==='target').reduce((t,x)=>t+num(x.price),0),bc=D.cleaning.reduce((t,x)=>t+num(x.price),0);
+ const mn=first.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+ return `<section class="cal"><div class="rtop"><h2>Range calendar</h2><span><button type="button" class="ghost" data-rmon="-1" aria-label="Previous month">‹</button> <b>${esc(mn)}</b> <button type="button" class="ghost" data-rmon="1" aria-label="Next month">›</button></span></div><p class="note">Tap a day to see what you used and what it cost. ${mn}: ${mr.toLocaleString()} rounds, ${money(mc)||'$0.00'}.</p><div class="rcal">${cells}</div>${day}</section>
+ <section class="spend"><h2>Expendables</h2><div class="rtot"><div><b>${allR.toLocaleString()}</b>rounds fired</div><div><b>${money(ua)||'$0.00'}</b>ammo used</div><div><b>${money(ut)||'$0.00'}</b>targets used</div><div><b>${money(uc)||'$0.00'}</b>cleaning used</div><div><b>${money(ua+ut+uc)||'$0.00'}</b>used in all</div></div><p class="note">Bought so far: ammo ${money(ba)||'$0.00'}, targets ${money(bt)||'$0.00'}, cleaning ${money(bc)||'$0.00'}, ${money(ba+bt+bc)||'$0.00'} in all.</p></section>`}
+$('view').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.rmon){const[y,m]=rMonth.split('-').map(Number),d=new Date(y,m-1+(+b.dataset.rmon),1);rMonth=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render()}
+ else if(b.dataset.rday){rDay=rDay===b.dataset.rday?null:b.dataset.rday;render()}
+ else if(b.dataset.rclear){rDay=null;render()}
+ else if(b.dataset.raddday)openForm('range',null,{date:b.dataset.raddday})});
 function closeDlg(){dlgState=null;if($('dlg').open)$('dlg').close()}
 $('dlg').addEventListener('close',()=>{dlgState=null;render()});
 
@@ -856,16 +913,16 @@ async function save(k,id,patch,msg){
 }
 async function del(k,id){
  const cur=D[S[k].col].find(x=>x.id===id);if(!cur||!db)return;const{id:_,...body}=cur;
- try{await db.collection(S[k].col).doc(id).delete();lastDel={k,id,body};toast('Deleted',true)}catch(e){toast('That didn’t delete. Try again.')}
+ try{if(k==='range'&&body.applied)await rangeApply(body,{});await db.collection(S[k].col).doc(id).delete();lastDel={k,id,body};toast('Deleted',true)}catch(e){toast('That didn’t delete. Try again.')}
 }
 let tt;
 function toast(m,undo,ms){$('tmsg').textContent=m;$('tundo').hidden=!undo;$('toast').hidden=false;clearTimeout(tt);if(ms!==0)tt=setTimeout(()=>$('toast').hidden=true,ms||(undo?8000:3000))}
-$('tundo').onclick=async()=>{if(!lastDel)return;const{k,id,body}=lastDel;lastDel=null;$('toast').hidden=true;try{await db.collection(S[k].col).doc(id).set(body);toast('Restored')}catch(e){toast('Couldn’t restore it')}};
+$('tundo').onclick=async()=>{if(!lastDel)return;const{k,id,body}=lastDel;lastDel=null;$('toast').hidden=true;try{if(k==='range'&&body.applied){const nb={...body};await rangeApply({},nb);Object.assign(body,nb)}await db.collection(S[k].col).doc(id).set(body);toast('Restored')}catch(e){toast('Couldn’t restore it')}};
 
 function backup(){return JSON.stringify({app:'mail-call',exported:new Date().toISOString(),...D,alerts:alertCfg},null,2)}
 function csv(){const lines=[['Section','Name','Brand / make','Model / line / type','Caliber','Serial','Qty / rounds','Price','Store / from','Date','Status','Location','Drawer / slot','Goes on','Order']];
  for(const g of D.firearms)lines.push(['Firearm',g.name,g.make,g.model,g.caliber,g.serial,g.rounds,g.price,g.from,g.acquired,'',g.location,g.spot,'',recName(g.receiptId)]);
- for(const x of D.gear)lines.push([({scope:'Scope',target:'Target',range:'Shot target'}[grpOf(x)]||'Accessory'),x.name,x.brand,x.cat,'',x.serial,x.qty,x.price,x.store,x.date,x.status,x.location,x.spot,gunName(x.fits),recName(x.receiptId)]);
+ for(const x of D.gear)lines.push([({scope:'Scope',target:'Target',range:'Range day'}[grpOf(x)]||'Accessory'),x.name,x.brand,x.cat,'',x.serial,x.qty,x.price,x.store,x.date,x.status,x.location,x.spot,gunName(x.fits),recName(x.receiptId)]);
  for(const a of D.ammo)lines.push(['Ammo',a.line,a.brand,a.grain?a.grain+' gr':'',a.caliber,'',a.qty,ammoPaid(a)||a.costBox,a.store,a.date,a.status,a.location,a.spot,'',recName(a.receiptId)]);
  for(const c of D.cleaning)lines.push(['Cleaning',c.name,c.brand,c.kind,'','',[c.qty,c.unit].filter(Boolean).join(' '),c.price,c.store,c.date,c.status,c.location,c.spot,'',recName(c.receiptId)]);
  for(const r of D.receipts)lines.push(['Receipt',r.store,'','','','',(r.items||'').split('\n').filter(Boolean).length,r.total,r.store,r.date,'','','','',r.orderNo]);
