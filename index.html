@@ -215,7 +215,7 @@ footer{font-size:14px;color:var(--mute);padding-top:24px}
     </div>
     <a id="lowBanner" class="lowban" href="#ammo" hidden aria-live="polite"></a>
     <nav id="tabs">
-      <a href="#firearms">Firearms</a><a href="#scopes">Scopes</a><a href="#addons">Accessories</a><a href="#ammo">Ammo</a><a href="#cleaning">Cleaning</a><a href="#targets">Targets</a><a href="#range">Range days</a><a href="#locations">Locations</a><a href="#receipts">Receipts</a>
+      <a href="#firearms">Firearms</a><a href="#scopes">Scopes</a><a href="#addons">Accessories</a><a href="#ammo">Ammo</a><a href="#cleaning">Cleaning</a><a href="#targets">Targets</a><a href="#range">Therapy Day</a><a href="#locations">Locations</a><a href="#receipts">Receipts</a>
     </nav>
   </div>
 </header>
@@ -282,8 +282,8 @@ const S={
   ['size','Size','text'],['qty','Quantity on hand','number'],['price','Price paid','number'],['bought','How many came in the pack','number'],['store','Store','text'],
   ['date','Date bought','date'],['status','Status','select',['Ordered','Shipped','Received','Running low','Used up']],...LOC,
   ['photos','Photos','photos'],['receiptId','Receipt','receipt'],['notes','Notes','textarea']]},
- range:{noun:'range day',col:'gear',grp:'range',fields:[
-  ['date','Date at the range','date'],['fits','Firearm used','firearm'],['ammoId','Ammo used','ammopick'],['rounds','Rounds fired','number'],
+ range:{noun:'Therapy Day',col:'gear',grp:'range',fields:[
+  ['date','Therapy Day date','date'],['fits','Firearm used','firearm'],['ammoId','Ammo used','ammopick'],['rounds','Rounds fired','number'],
   ['targetId','Targets used','targetpick'],['targetsUsed','How many targets','number'],['cleanId','Cleaning supply used up','cleanpick'],['cleanUsed','How many used up','number'],
   ['distance','Distance (yards)','text'],['group','Group size','text'],['place','Range or place','text'],
   ['photos','Photos of the target','photos'],['notes','Notes','textarea']]},
@@ -305,7 +305,7 @@ const S={
   ['file','Receipt file (photo or PDF)','file','image/*,application/pdf'],['items','Items (one per line)','textarea'],['notes','Notes','textarea']]}
 };
 const TABS={firearms:'firearms',scopes:'scopes',addons:'gear',ammo:'ammo',cleaning:'cleaning',targets:'targets',range:'range',locations:'',receipts:'receipts'};
-const KLAB={firearms:'Firearm',scopes:'Scope',gear:'Accessory',targets:'Target',range:'Range day',ammo:'Ammo',cleaning:'Cleaning'};
+const KLAB={firearms:'Firearm',scopes:'Scope',gear:'Accessory',targets:'Target',range:'Therapy Day',ammo:'Ammo',cleaning:'Cleaning'};
 const grpOf=o=>o.grp||(o.cat==='Optic'?'scope':'acc');
 const kOf=(k,o)=>k!=='gear'?k:({scope:'scopes',target:'targets',range:'range'}[grpOf(o)]||'gear');
 const inK=(k,o)=>S[k].col!=='gear'||kOf('gear',o)===k;
@@ -422,7 +422,7 @@ function card(k,o){
   meta=[o.brand?`<span>${esc(o.brand)}</span>`:'',o.cat?`<span>${esc(o.cat)}</span>`:'',o.power?`<span><b>${esc(o.power)}</b></span>`:'',o.reticle?`<span>Reticle ${esc(o.reticle)}</span>`:'',o.fits?`<span>Mounted on <b>${esc(gunName(o.fits))}</b></span>`:'',o.mount?`<span>${esc(o.mount)}</span>`:'',o.serial?`<span>Serial <b>${esc(o.serial)}</b></span>`:'',o.zero?`<span>Zero ${esc(o.zero)}</span>`:'',o.price?`<span><b>${money(o.price)}</b></span>`:'',o.store?`<span>${esc(o.store)}</span>`:'',o.date?`<span>${fmtDate(o.date)}</span>`:'',stTag(o.status),where(o),rec];
   extra=picStrip(o);
  }else if(k==='range'){
-  title=[o.date?fmtDate(o.date):'',o.fits?gunName(o.fits):''].filter(Boolean).join(' · ')||'Range day';
+  title=[o.date?fmtDate(o.date):'',o.fits?gunName(o.fits):''].filter(Boolean).join(' · ')||'Therapy Day';
   meta=[o.rounds?`<span><b>${num(o.rounds).toLocaleString()}</b> rounds</span>`:'',o.ammoId?`<span>${esc(refName('ammopick',o.ammoId))}</span>`:o.ammo?`<span>${esc(o.ammo)}</span>`:'',o.targetsUsed?`<span>${num(o.targetsUsed)} × ${esc(refName('targetpick',o.targetId)||'target')}</span>`:o.name?`<span>${esc(o.name)}</span>`:'',o.cleanUsed?`<span>${num(o.cleanUsed)} × ${esc(refName('cleanpick',o.cleanId))}</span>`:'',useCost(o)?`<span>Cost <b>${money(useCost(o))}</b></span>`:'',o.distance?`<span>${esc(o.distance)} yd</span>`:'',o.group?`<span>Group <b>${esc(o.group)}</b></span>`:'',o.place?`<span>${esc(o.place)}</span>`:''];
   extra=picStrip(o);
  }else if(k==='targets'){
@@ -545,7 +545,7 @@ function vidThumb(f){return new Promise(res=>{try{const v=document.createElement
  v.onloadeddata=()=>{try{v.currentTime=Math.min(0.5,(v.duration||1)/2)}catch(e){done('')}};
  v.onseeked=()=>{try{const sc=Math.min(1,480/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);c.getContext('2d').drawImage(v,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',.7))}catch(e){done('')}};
  v.onerror=()=>done('');setTimeout(()=>done(''),5000);v.src=u}catch(e){res('')}})}
-const APPV='20';
+const APPV='21';
 const mb=f=>(f.size/1048576).toFixed(1)+' MB';
 // Apple photos (HEIC) are turned into JPEG so every browser can show and read them.
 const HEIC2ANY='https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
@@ -567,7 +567,7 @@ async function upMedia(k,o,f){
  const r=await assets.upload(nameFor(k,o,f),!WEB?'photo':k==='range'?(v?'range-video':'range'):(v?'video':'photo'));
  if(!v)return r.thumb?{d:r.id,t:r.thumb}:r.id;
  const t=await vidThumb(f);const e={d:r.id,v:1};if(!r.drive)e.b=1;if(/^data:image\/jpeg;base64,/.test(t))e.t=t;return e}
-const nameFor=(k,o,f)=>{if(k!=='range')return f;const v=/^video\//.test(f.type),n=((v?'Range video ':'Range target ')+(o.date||today())+' '+(gunName(o.fits)||'')).trim().replace(/[\/\\:*?"<>|]/g,'-')+(v?(/webm/.test(f.type)?'.webm':/quicktime/.test(f.type)?'.mov':'.mp4'):'.jpg');try{return new File([f],n,{type:f.type||'image/jpeg'})}catch(e){return f}};
+const nameFor=(k,o,f)=>{if(k!=='range')return f;const v=/^video\//.test(f.type),n=((v?'Therapy Day video ':'Therapy Day target ')+(o.date||today())+' '+(gunName(o.fits)||'')).trim().replace(/[\/\\:*?"<>|]/g,'-')+(v?(/webm/.test(f.type)?'.webm':/quicktime/.test(f.type)?'.mov':'.mp4'):'.jpg');try{return new File([f],n,{type:f.type||'image/jpeg'})}catch(e){return f}};
 const camIn=document.createElement('input');camIn.type='file';camIn.accept='image/*';camIn.setAttribute('capture','environment');camIn.hidden=true;document.body.appendChild(camIn);
 function pickCam(vid){return new Promise(res=>{camIn.accept=vid?'image/*,video/*,.heic,.heif':'image/*,.heic,.heif';camIn.value='';let done=false;const fin=v=>{if(done)return;done=true;res(v)};
  // Photos from the Mac Photos library can take a few seconds to arrive, so wait for the file itself (or a real Cancel) instead of guessing.
@@ -845,7 +845,7 @@ function repData(key){const T=(h,cols,rows,foot,num)=>({h,cols,rows,foot,num:num
  if(key==='all'){const t=[];
   for(const[k,c]of[['firearms','firearms'],['scopes','gear'],['gear','gear'],['ammo','ammo'],['cleaning','cleaning'],['targets','gear'],['range','gear'],['receipts','receipts']]){
    const flds=S[k].fields.filter(f=>!['photos','file','notes'].includes(f[2])&&f[0]!=='notes');const list=D[c].filter(o=>inK(k,o));if(!list.length)continue;
-   t.push(T(k==='gear'?'Accessories':k==='range'?'Shot targets':KLAB[k]?KLAB[k]+(k==='ammo'?'':'s'):'Receipts',flds.map(f=>f[1].replace(/\s*\(.*\)$/,'')),list.map(o=>flds.map(([key,,type])=>type==='date'?fmtDateTxt(o[key]):/pick$/.test(type)?refName(type,o[key]):type==='firearm'?gunName(o[key]):type==='receipt'?recName(o[key]):type==='number'&&MONEYK.test(key)?money(o[key]):cell(o[key]))),null,flds.map((f,i)=>f[2]==='number'?i:-1).filter(i=>i>=0)))}
+   t.push(T(k==='gear'?'Accessories':k==='range'?'Therapy Days':KLAB[k]?KLAB[k]+(k==='ammo'?'':'s'):'Receipts',flds.map(f=>f[1].replace(/\s*\(.*\)$/,'')),list.map(o=>flds.map(([key,,type])=>type==='date'?fmtDateTxt(o[key]):/pick$/.test(type)?refName(type,o[key]):type==='firearm'?gunName(o[key]):type==='receipt'?recName(o[key]):type==='number'&&MONEYK.test(key)?money(o[key]):cell(o[key]))),null,flds.map((f,i)=>f[2]==='number'?i:-1).filter(i=>i>=0)))}
   return{title:'Mail Call',sub:'Everything in your log',tables:t}}}
 const fmtDateTxt=s=>s?String(fmtDate(s)).replace(/<[^>]+>/g,''):'';
 function repHtml(d,print){return d.tables.map(t=>`<${print?'h2':'h3'}>${esc(t.h)}</${print?'h2':'h3'}>${t.rows.length?`<table class="rtab"><thead><tr>${t.cols.map((c,i)=>`<th${t.num.includes(i)?' class="n"':''}>${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r=>`<tr>${r.map((v,i)=>`<td${t.num.includes(i)?' class="n"':''}>${esc(cell(v))}</td>`).join('')}</tr>`).join('')}</tbody>${t.foot?`<tfoot><tr>${t.foot.map((v,i)=>`<td${t.num.includes(i)?' class="n"':''}>${esc(cell(v))}</td>`).join('')}</tr></tfoot>`:''}</table>`:'<p class="note">Nothing here yet.</p>'}`).join('')}
@@ -894,7 +894,7 @@ function rangePanel(){
  const allR=R.reduce((t,o)=>t+num(o.rounds),0),ua=R.reduce((t,o)=>t+num(o.costAmmo),0),ut=R.reduce((t,o)=>t+num(o.costTargets),0),uc=R.reduce((t,o)=>t+num(o.costClean),0);
  const ba=D.ammo.reduce((t,a)=>t+ammoPaid(a),0),bt=D.gear.filter(x=>grpOf(x)==='target').reduce((t,x)=>t+num(x.price),0),bc=D.cleaning.reduce((t,x)=>t+num(x.price),0);
  const mn=first.toLocaleDateString(undefined,{month:'long',year:'numeric'});
- return `<section class="cal"><div class="rtop"><h2>Range calendar</h2><span><button type="button" class="ghost" data-rmon="-1" aria-label="Previous month">‹</button> <b>${esc(mn)}</b> <button type="button" class="ghost" data-rmon="1" aria-label="Next month">›</button></span></div><p class="note">Tap a day to see what you used and what it cost. ${mn}: ${mr.toLocaleString()} rounds, ${money(mc)||'$0.00'}.</p><div class="rcal">${cells}</div>${day}</section>
+ return `<section class="cal"><div class="rtop"><h2>Therapy Day calendar</h2><span><button type="button" class="ghost" data-rmon="-1" aria-label="Previous month">‹</button> <b>${esc(mn)}</b> <button type="button" class="ghost" data-rmon="1" aria-label="Next month">›</button></span></div><p class="note">Tap a day to see what you used and what it cost. ${mn}: ${mr.toLocaleString()} rounds, ${money(mc)||'$0.00'}.</p><div class="rcal">${cells}</div>${day}</section>
  <section class="spend"><h2>Expendables</h2><div class="rtot"><div><b>${allR.toLocaleString()}</b>rounds fired</div><div><b>${money(ua)||'$0.00'}</b>ammo used</div><div><b>${money(ut)||'$0.00'}</b>targets used</div><div><b>${money(uc)||'$0.00'}</b>cleaning used</div><div><b>${money(ua+ut+uc)||'$0.00'}</b>used in all</div></div><p class="note">Bought so far: ammo ${money(ba)||'$0.00'}, targets ${money(bt)||'$0.00'}, cleaning ${money(bc)||'$0.00'}, ${money(ba+bt+bc)||'$0.00'} in all.</p></section>`}
 $('view').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.rmon){const[y,m]=rMonth.split('-').map(Number),d=new Date(y,m-1+(+b.dataset.rmon),1);rMonth=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render()}
@@ -922,7 +922,7 @@ $('tundo').onclick=async()=>{if(!lastDel)return;const{k,id,body}=lastDel;lastDel
 function backup(){return JSON.stringify({app:'mail-call',exported:new Date().toISOString(),...D,alerts:alertCfg},null,2)}
 function csv(){const lines=[['Section','Name','Brand / make','Model / line / type','Caliber','Serial','Qty / rounds','Price','Store / from','Date','Status','Location','Drawer / slot','Goes on','Order']];
  for(const g of D.firearms)lines.push(['Firearm',g.name,g.make,g.model,g.caliber,g.serial,g.rounds,g.price,g.from,g.acquired,'',g.location,g.spot,'',recName(g.receiptId)]);
- for(const x of D.gear)lines.push([({scope:'Scope',target:'Target',range:'Range day'}[grpOf(x)]||'Accessory'),x.name,x.brand,x.cat,'',x.serial,x.qty,x.price,x.store,x.date,x.status,x.location,x.spot,gunName(x.fits),recName(x.receiptId)]);
+ for(const x of D.gear)lines.push([({scope:'Scope',target:'Target',range:'Therapy Day'}[grpOf(x)]||'Accessory'),x.name,x.brand,x.cat,'',x.serial,x.qty,x.price,x.store,x.date,x.status,x.location,x.spot,gunName(x.fits),recName(x.receiptId)]);
  for(const a of D.ammo)lines.push(['Ammo',a.line,a.brand,a.grain?a.grain+' gr':'',a.caliber,'',a.qty,ammoPaid(a)||a.costBox,a.store,a.date,a.status,a.location,a.spot,'',recName(a.receiptId)]);
  for(const c of D.cleaning)lines.push(['Cleaning',c.name,c.brand,c.kind,'','',[c.qty,c.unit].filter(Boolean).join(' '),c.price,c.store,c.date,c.status,c.location,c.spot,'',recName(c.receiptId)]);
  for(const r of D.receipts)lines.push(['Receipt',r.store,'','','','',(r.items||'').split('\n').filter(Boolean).length,r.total,r.store,r.date,'','','','',r.orderNo]);
