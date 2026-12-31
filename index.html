@@ -486,6 +486,8 @@ function vidThumb(f){return new Promise(res=>{try{const v=document.createElement
  v.onloadeddata=()=>{try{v.currentTime=Math.min(0.5,(v.duration||1)/2)}catch(e){done('')}};
  v.onseeked=()=>{try{const sc=Math.min(1,480/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);c.getContext('2d').drawImage(v,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',.7))}catch(e){done('')}};
  v.onerror=()=>done('');setTimeout(()=>done(''),5000);v.src=u}catch(e){res('')}})}
+const APPV='15';
+const mb=f=>(f.size/1048576).toFixed(1)+' MB';
 // Apple photos (HEIC) are turned into JPEG so every browser can show and read them.
 const HEIC2ANY='https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
 const extType=n=>({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',heic:'image/heic',heif:'image/heif',mov:'video/quicktime',mp4:'video/mp4',m4v:'video/x-m4v',webm:'video/webm',pdf:'application/pdf'})[((String(n||'').match(/\.([a-z0-9]+)$/i)||[])[1]||'').toLowerCase()]||'';
@@ -496,9 +498,11 @@ async function fixMedia(f){
  const name=String(f.name||'photo').replace(/\.hei[cf]$/i,'')+'.jpg';
  try{const bm=await createImageBitmap(f);const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));if(b&&b.size)return new File([b],name,{type:'image/jpeg'})}catch(e){}
  try{await loadJs(HEIC2ANY);const o=await window.heic2any({blob:f,toType:'image/jpeg',quality:.9});const b=Array.isArray(o)?o[0]:o;return new File([b],name,{type:'image/jpeg'})}
- catch(e){throw new Error('this Apple photo couldn’t be opened here. In Photos, choose File > Export > Export 1 Photo, pick JPEG, then add that file')}}
+ catch(e){f.raw=true;return f}}
 async function upMedia(k,o,f){
+ if(isHeic(f))toast('Converting your Apple photo…',false,0);
  f=await fixMedia(f);
+ toast(`Uploading ${f.name||'photo'} (${mb(f)}) to your Drive…`,false,0);
  const v=/^video\//.test(f.type);
  if(v&&f.size>VMAX)throw new Error(`that video is ${(f.size/1048576).toFixed(0)} MB, and videos can be up to 30 MB, about 30 seconds from a phone`);
  const r=await assets.upload(nameFor(k,o,f),!WEB?'photo':k==='range'?(v?'range-video':'range'):(v?'video':'photo'));
@@ -508,7 +512,7 @@ const nameFor=(k,o,f)=>{if(k!=='range')return f;const v=/^video\//.test(f.type),
 const camIn=document.createElement('input');camIn.type='file';camIn.accept='image/*';camIn.setAttribute('capture','environment');camIn.hidden=true;document.body.appendChild(camIn);
 function pickCam(vid){return new Promise(res=>{camIn.accept=vid?'image/*,video/*,.heic,.heif':'image/*,.heic,.heif';camIn.value='';let done=false;const fin=v=>{if(done)return;done=true;res(v)};
  // Photos from the Mac Photos library can take a few seconds to arrive, so wait for the file itself (or a real Cancel) instead of guessing.
- camIn.onchange=()=>fin(camIn.files[0]||null);camIn.oncancel=()=>fin(null);
+ camIn.onchange=()=>{const f=camIn.files[0];if(f)toast(`Got ${f.name||'your photo'} (${mb(f)})…`,false,0);else toast('No photo came through from the picker. Try again, or use Edit and the Photos box.',false,12000);fin(f||null)};camIn.oncancel=()=>{toast('No photo was picked.',false,6000);fin(null)};
  addEventListener('focus',()=>{setTimeout(()=>{if(!done&&!camIn.files.length)toast('Waiting for your photo…')},1200)},{once:true});
  camIn.click()})}
 function cam(vid){
@@ -534,12 +538,12 @@ function cam(vid){
  })}
 async function camToItem(k,id){
  if(!assets){toast('Photos can’t be added in this view');return}
- let f=await cam(k!=='receipts');if(!f)return;
- const cur=D[S[k].col].find(x=>x.id===id);if(!cur)return;
+ let f;try{f=await cam(k!=='receipts')}catch(e){toast('The photo picker didn’t open: '+(e?.message||e),false,12000);return}if(!f)return;
+ const cur=D[S[k].col].find(x=>x.id===id);if(!cur){toast('That item wasn’t found. Try again after the page reloads.',false,12000);return}
  toast(/^video\//.test(f.type)?'Uploading video…':'Saving photo…',false,0);
  try{
   if(k==='receipts'){f=await fixMedia(f);const r=await assets.upload(f,'receipt');await save(k,id,{file:r.id,fileDrive:r.drive?true:null,fileName:f.name||'receipt.jpg'},'Receipt photo saved')}
-  else{const e=await upMedia(k,cur,f);await save(k,id,{photos:[...pics(D[S[k].col].find(x=>x.id===id)||cur),e]},isVid(e)?'Video saved':'Photo saved')}
+  else{const e=await upMedia(k,cur,f);toast('Saving it to this item…',false,0);await save(k,id,{photos:[...pics(D[S[k].col].find(x=>x.id===id)||cur),e]},'');toast(isVid(e)?'Video saved':'Photo saved',false,5000)}
  }catch(e){toast('That photo didn’t save: '+(e?.message||'try again'),false,12000)}}
 $('frm').addEventListener('click',e=>{const b=e.target.closest('[data-camf]');if(!b)return;const key=b.dataset.camf;
  cam(!!b.dataset.vid).then(f=>{if(!f)return;(camShots[key]=camShots[key]||[]).push(f);const pv=$('f_'+key+'_cam');if(pv){if(/^video\//.test(f.type)){const sp=document.createElement('span');sp.className='note';sp.textContent='New video ('+(f.size/1048576).toFixed(1)+' MB)';pv.appendChild(sp)}else{const i=document.createElement('img');i.alt='New photo';i.src=URL.createObjectURL(f);pv.appendChild(i)}}})});
@@ -803,7 +807,7 @@ function webSetup(){
  L.load();DS.init();
  $('linkgo').onclick=()=>{if(DS.link($('linkin').value))$('linkin').value=''};
  $('unlink').onclick=e=>{if(e.target.dataset.sure){DS.forget();e.target.dataset.sure='';e.target.textContent='Unlink this device'}else{e.target.dataset.sure=1;e.target.textContent='Tap again to unlink'}};
- $('privacy').textContent='Your log is kept on this device and in your own Google Drive, never on GitHub. Serial numbers, photos and receipts stay private to you.';
+ $('privacy').textContent='Your log is kept on this device and in your own Google Drive, never on GitHub. Serial numbers, photos and receipts stay private to you. Mail Call version '+APPV+'.';
  if('serviceWorker' in navigator&&location.protocol==='https:'){
   // Auto-update: look for a new version every 15 minutes and whenever the app comes back to the screen.
   // A new version reloads the app by itself; if a form is open it waits until you close it, so nothing you're typing is lost.
