@@ -411,7 +411,7 @@ function fieldHtml([key,lab,type,extra],o){
  else if(type==='firearm'){const cs=goesCats();inp=`<select id="${id}" name="${key}" data-goes="1"><option value="">Not on anything yet</option>${D.firearms.length?`<optgroup label="Firearms">${opts(D.firearms.map(g=>[g.id,gunName(g.id)]),v)}</optgroup>`:''}${cs.length?`<optgroup label="Your categories">${opts(cs.map(c=>['cat:'+c,c]),v)}</optgroup>`:''}<option value="__new">Add a category…</option></select><input id="${id}_new" autocomplete="off" placeholder="New category, like Range bag or All 9mm pistols" aria-label="New category name" hidden style="margin-top:6px">`}
  else if(type==='loc')inp=`<input id="${id}" name="${key}" list="locList" autocomplete="off" value="${esc(v)}">`;
  else if(type==='file')inp=(assets?`<input id="${id}" name="${key}" type="file" accept="${extra}"><button type="button" class="ghost camb" data-camf="${key}">Take photo</button><div class="camprev" id="${id}_cam"></div>`:`<div class="note">File uploads aren't available in this view.</div>`)+(v?`<div class="note">Current: ${fileLink(v,o.fileName||'file','',o.fileDrive)||esc(o.fileName||'file')} <label style="display:inline"><input type="checkbox" id="${id}_rm" style="width:auto;min-height:0"> Remove</label></div>`:'');
- else if(type==='photos'){const p=pics(o);inp=(assets?`<input id="${id}" name="${key}" type="file" accept="image/*,video/*" multiple><button type="button" class="ghost camb" data-camf="${key}" data-vid="1">Photo or video</button><div class="camprev" id="${id}_cam"></div>`:`<div class="note">Photo uploads aren't available in this view.</div>`)+(p.length?`<div class="picedit">${p.map(x=>`<label>${picSrc(x)?`<img alt="" src="${esc(picSrc(x))}">`:`<span>${isVid(x)?'Video':'Photo'}</span>`}<span><input type="checkbox" data-rmpic="${esc(picKey(x))}"> Remove</span></label>`).join('')}</div>`:'')}
+ else if(type==='photos'){const p=pics(o);inp=(assets?`<input id="${id}" name="${key}" type="file" accept="image/*,video/*,.heic,.heif" multiple><button type="button" class="ghost camb" data-camf="${key}" data-vid="1">Photo or video</button><div class="camprev" id="${id}_cam"></div>`:`<div class="note">Photo uploads aren't available in this view.</div>`)+(p.length?`<div class="picedit">${p.map(x=>`<label>${picSrc(x)?`<img alt="" src="${esc(picSrc(x))}">`:`<span>${isVid(x)?'Video':'Photo'}</span>`}<span><input type="checkbox" data-rmpic="${esc(picKey(x))}"> Remove</span></label>`).join('')}</div>`:'')}
  else inp=`<input id="${id}" name="${key}" type="${type}"${type==='number'?' step="any" inputmode="decimal"':''} value="${esc(v)}">`;
  return `<label class="${full}"><span>${esc(lab)}</span>${inp}</label>`;
 }
@@ -429,7 +429,7 @@ function openForm(k,id,pre){
     if(type==='file'){
      if($('f_'+key+'_rm')?.checked){out[key]=null;out.fileDrive=null;if(key==='file')out.fileName=null}
      const f=el?.files?.[0]||(camShots[key]||[]).slice(-1)[0];
-     if(f){$('ferr').textContent='Uploading '+f.name+'…';const r=await assets.upload(f,'receipt');out[key]=r.id;out.fileDrive=r.drive?true:null;if(key==='file')out.fileName=f.name}
+     if(f){$('ferr').textContent='Uploading '+f.name+'…';const r=await assets.upload(await fixMedia(f),'receipt');out[key]=r.id;out.fileDrive=r.drive?true:null;if(key==='file')out.fileName=f.name}
      continue}
     if(type==='photos'){
      const rm=new Set([...$('frm').querySelectorAll('[data-rmpic]')].filter(c=>c.checked).map(c=>c.dataset.rmpic));
@@ -483,7 +483,19 @@ function vidThumb(f){return new Promise(res=>{try{const v=document.createElement
  v.onloadeddata=()=>{try{v.currentTime=Math.min(0.5,(v.duration||1)/2)}catch(e){done('')}};
  v.onseeked=()=>{try{const sc=Math.min(1,480/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);c.getContext('2d').drawImage(v,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',.7))}catch(e){done('')}};
  v.onerror=()=>done('');setTimeout(()=>done(''),5000);v.src=u}catch(e){res('')}})}
+// Apple photos (HEIC) are turned into JPEG so every browser can show and read them.
+const HEIC2ANY='https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
+const extType=n=>({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',heic:'image/heic',heif:'image/heif',mov:'video/quicktime',mp4:'video/mp4',m4v:'video/x-m4v',webm:'video/webm',pdf:'application/pdf'})[((String(n||'').match(/\.([a-z0-9]+)$/i)||[])[1]||'').toLowerCase()]||'';
+const isHeic=f=>/hei[cf]/i.test(f.type||'')||/\.hei[cf]$/i.test(f.name||'');
+async function fixMedia(f){
+ if(!f)return f;const t=f.type||extType(f.name);if(t&&t!==f.type){try{f=new File([f],f.name||'file',{type:t})}catch(e){}}
+ if(!isHeic(f))return f;
+ const name=String(f.name||'photo').replace(/\.hei[cf]$/i,'')+'.jpg';
+ try{const bm=await createImageBitmap(f);const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));if(b&&b.size)return new File([b],name,{type:'image/jpeg'})}catch(e){}
+ try{await loadJs(HEIC2ANY);const o=await window.heic2any({blob:f,toType:'image/jpeg',quality:.9});const b=Array.isArray(o)?o[0]:o;return new File([b],name,{type:'image/jpeg'})}
+ catch(e){throw new Error('this Apple photo couldn’t be opened here. In Photos, choose File > Export > Export 1 Photo, pick JPEG, then add that file')}}
 async function upMedia(k,o,f){
+ f=await fixMedia(f);
  const v=/^video\//.test(f.type);
  if(v&&f.size>VMAX)throw new Error(`that video is ${(f.size/1048576).toFixed(0)} MB, and videos can be up to 30 MB, about 30 seconds from a phone`);
  const r=await assets.upload(nameFor(k,o,f),!WEB?'photo':k==='range'?(v?'range-video':'range'):(v?'video':'photo'));
@@ -491,7 +503,7 @@ async function upMedia(k,o,f){
  const t=await vidThumb(f);const e={d:r.id,v:1};if(!r.drive)e.b=1;if(/^data:image\/jpeg;base64,/.test(t))e.t=t;return e}
 const nameFor=(k,o,f)=>{if(k!=='range')return f;const v=/^video\//.test(f.type),n=((v?'Range video ':'Range target ')+(o.date||today())+' '+(gunName(o.fits)||'')).trim().replace(/[\/\\:*?"<>|]/g,'-')+(v?(/webm/.test(f.type)?'.webm':/quicktime/.test(f.type)?'.mov':'.mp4'):'.jpg');try{return new File([f],n,{type:f.type||'image/jpeg'})}catch(e){return f}};
 const camIn=document.createElement('input');camIn.type='file';camIn.accept='image/*';camIn.setAttribute('capture','environment');camIn.hidden=true;document.body.appendChild(camIn);
-function pickCam(vid){return new Promise(res=>{camIn.accept=vid?'image/*,video/*':'image/*';camIn.value='';camIn.onchange=()=>res(camIn.files[0]||null);addEventListener('focus',()=>setTimeout(()=>{if(!camIn.files.length)res(null)},1500),{once:true});camIn.click()})}
+function pickCam(vid){return new Promise(res=>{camIn.accept=vid?'image/*,video/*,.heic,.heif':'image/*,.heic,.heif';camIn.value='';camIn.onchange=()=>res(camIn.files[0]||null);addEventListener('focus',()=>setTimeout(()=>{if(!camIn.files.length)res(null)},1500),{once:true});camIn.click()})}
 function cam(vid){
  // Phones and tablets open the camera app; computers use the webcam, with "Choose a photo" for a file instead.
  if(matchMedia('(pointer:coarse)').matches||!navigator.mediaDevices?.getUserMedia)return pickCam(vid);
@@ -519,7 +531,7 @@ async function camToItem(k,id){
  const cur=D[S[k].col].find(x=>x.id===id);if(!cur)return;
  toast(/^video\//.test(f.type)?'Uploading video…':'Saving photo…');
  try{
-  if(k==='receipts'){const r=await assets.upload(f,'receipt');await save(k,id,{file:r.id,fileDrive:r.drive?true:null,fileName:f.name||'receipt.jpg'},'Receipt photo saved')}
+  if(k==='receipts'){f=await fixMedia(f);const r=await assets.upload(f,'receipt');await save(k,id,{file:r.id,fileDrive:r.drive?true:null,fileName:f.name||'receipt.jpg'},'Receipt photo saved')}
   else{const e=await upMedia(k,cur,f);await save(k,id,{photos:[...pics(D[S[k].col].find(x=>x.id===id)||cur),e]},isVid(e)?'Video saved':'Photo saved')}
  }catch(e){toast('That photo didn’t save: '+(e?.message||'try again'))}}
 $('frm').addEventListener('click',e=>{const b=e.target.closest('[data-camf]');if(!b)return;const key=b.dataset.camf;
@@ -614,10 +626,11 @@ const recFileName=(store,date,order,f)=>{const ext=(String(f&&f.name||'').match(
 function openScan(){
  if(!assets||!db){toast('Connect your log first to add receipts');return}
  dlgState={mode:'scan'};
- $('frm').innerHTML=`<h2>Add a receipt</h2><p class="note">Pick a photo or PDF of your receipt. Mail Call reads the store, date, order number, totals and every item, and suggests where each item goes. You check it all before anything is saved.</p><div class="grid2"><label class="full"><span>Receipt (photo or PDF)</span><input id="sc_f" type="file" accept="image/*,application/pdf"></label></div><p id="ferr" class="note"></p><div class="dlgacts"><button type="button" class="ghost" id="sc_hand">Type it in instead</button><button type="button" class="ghost" id="fcancel">Cancel</button><button type="submit" class="pri" id="fsave">Read receipt</button></div>`;
+ $('frm').innerHTML=`<h2>Add a receipt</h2><p class="note">Pick a photo or PDF of your receipt. Mail Call reads the store, date, order number, totals and every item, and suggests where each item goes. You check it all before anything is saved.</p><div class="grid2"><label class="full"><span>Receipt (photo or PDF)</span><input id="sc_f" type="file" accept="image/*,application/pdf,.heic,.heif"></label></div><p id="ferr" class="note"></p><div class="dlgacts"><button type="button" class="ghost" id="sc_hand">Type it in instead</button><button type="button" class="ghost" id="fcancel">Cancel</button><button type="submit" class="pri" id="fsave">Read receipt</button></div>`;
  $('fcancel').onclick=closeDlg;$('sc_hand').onclick=()=>openForm('receipts');
  $('sc_f').onchange=()=>{if($('sc_f').files[0])$('frm').requestSubmit()};
- $('frm').onsubmit=async ev=>{ev.preventDefault();const f=$('sc_f').files[0];if(!f){$('ferr').textContent='Pick a receipt first.';return}
+ $('frm').onsubmit=async ev=>{ev.preventDefault();let f=$('sc_f').files[0];if(!f){$('ferr').textContent='Pick a receipt first.';return}
+  try{f=await fixMedia(f)}catch(e){$('ferr').textContent=e.message;return}
   $('fsave').disabled=true;$('ferr').textContent='Reading your receipt…';
   const{r,ok}=await readReceipt(f,m=>$('ferr').textContent=m);scanReview(f,r,!ok,null)};
  if(!$('dlg').open)$('dlg').showModal()}
@@ -627,7 +640,7 @@ async function rereadReceipt(id){
  try{let f;
   if(rc.fileDrive){if(!WEB||!DS.cfg)throw new Error('open Mail Call from your installed app to read this one');const o=await DS.call({op:'get',id:rc.file});const b=Uint8Array.from(atob(o.data),c=>c.charCodeAt(0));f=new File([b],o.name||rc.fileName||'receipt',{type:o.type||'application/pdf'})}
   else{const res=await fetch('/_blob/'+encodeURIComponent(rc.file));if(!res.ok)throw new Error('the file couldn’t be opened');const b=await res.blob();f=new File([b],rc.fileName||'receipt',{type:b.type})}
-  const{r,ok}=await readReceipt(f);
+  f=await fixMedia(f);const{r,ok}=await readReceipt(f);
   for(const k of['store','date','orderNo','subtotal','discount','shipping','tax','total'])if(r[k]==null||r[k]==='')r[k]=rc[k]??r[k];
   dlgState={mode:'scan'};scanReview(f,r,!ok,rc);if(!$('dlg').open)$('dlg').showModal();$('toast').hidden=true}
  catch(e){toast('Couldn’t read it: '+(e?.message||'try again'))}}
