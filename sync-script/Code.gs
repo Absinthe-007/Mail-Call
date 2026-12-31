@@ -20,6 +20,8 @@ function doPost(e) {
   if (!key || !b || b.k !== key) return out({ ok: false, error: 'this device isn’t linked; open your setup link again' });
   if (b.op === 'sync') return out(sync(b.state));
   if (b.op === 'upload') return out(upload(b));
+  if (b.op === 'get') return out(getFile(b));
+  if (b.op === 'rename') return out(renameFile(b));
   return out({ ok: false, error: 'unknown request' });
 }
 
@@ -77,13 +79,40 @@ function upload(b) {
   if (!video && !/^image\/(jpeg|png|webp|heic|heif)$|^application\/pdf$/.test(type)) return { ok: false, error: 'pictures, videos or PDFs only' };
   const bytes = Utilities.base64Decode(String(b.data || ''));
   if (bytes.length > (video ? 30 : 15) * 1024 * 1024) return { ok: false, error: video ? 'videos can be up to 30 MB' : 'that file is too big' };
-  const name = new Date().toISOString().slice(0, 10) + ' ' + String(b.name || 'file').replace(/[\/\\]/g, '-').slice(0, 80);
+  const nm = String(b.name || 'file').replace(/[\/\\]/g, '-').slice(0, 100);
+  const name = (/^\d{4}-\d\d-\d\d /.test(nm) ? '' : new Date().toISOString().slice(0, 10) + ' ') + nm;
   let folder;
   if (b.kind === 'range' || b.kind === 'range-video') folder = subFolder('Target Photos');
   else if (video || b.kind === 'video') folder = subFolder('Videos');
   else folder = DriveApp.getFolderById(b.kind === 'photo' ? PHOTOS_FOLDER_ID : RECEIPTS_FOLDER_ID);
   const file = folder.createFile(Utilities.newBlob(bytes, type, name));
   return { ok: true, id: file.getId() };
+}
+
+// Only files inside your Mail Call folder can be read or renamed.
+function mailCallFile(id) {
+  if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{10,100}$/.test(id)) return null;
+  const root = DriveApp.getFolderById(PHOTOS_FOLDER_ID).getParents().next().getId();
+  let f; try { f = DriveApp.getFileById(id); } catch (x) { return null; }
+  const ps = f.getParents();
+  while (ps.hasNext()) { const p = ps.next(); if (p.getId() === root) return f; const pp = p.getParents(); while (pp.hasNext()) if (pp.next().getId() === root) return f; }
+  return null;
+}
+
+function getFile(b) {
+  const f = mailCallFile(b.id);
+  if (!f) return { ok: false, error: 'that file isn’t in your Mail Call folder' };
+  if (f.getSize() > 15 * 1024 * 1024) return { ok: false, error: 'that file is too big to read' };
+  return { ok: true, name: f.getName(), type: f.getMimeType(), data: Utilities.base64Encode(f.getBlob().getBytes()) };
+}
+
+function renameFile(b) {
+  const f = mailCallFile(b.id);
+  if (!f) return { ok: false, error: 'that file isn’t in your Mail Call folder' };
+  const name = String(b.name || '').replace(/[\/\\]/g, '-').slice(0, 120).trim();
+  if (!name) return { ok: false, error: 'no name' };
+  f.setName(name);
+  return { ok: true, name: name };
 }
 
 // A folder inside your Mail Call folder, made the first time it's needed.

@@ -17,11 +17,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 [hidden]{display:none!important}
-.scanl{display:grid;grid-template-columns:auto minmax(0,1fr) 8.5em 4em 6.5em;gap:6px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
+.scanl{display:grid;grid-template-columns:auto minmax(0,1fr) 8.5em 4em 6.5em 6.5em;gap:6px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
+.scanl .lt{text-align:end;font-weight:600}
+.scanl textarea{min-height:44px;padding:4px 8px;resize:vertical}
 .scanl input,.scanl select{min-height:38px;padding:4px 8px}
 .scanl input[type=checkbox]{width:22px;height:22px;min-height:0}
 .scanh{font-size:13px;color:var(--mute)}
-@media(max-width:560px){.scanl{grid-template-columns:auto minmax(0,1fr) 7em;}.scanl .q,.scanl .pr{grid-column:2/4}}
+@media(max-width:560px){.scanl{grid-template-columns:auto minmax(0,1fr) 7em;}.scanl .q,.scanl .pr,.scanl .lt{grid-column:auto}}
 #camdlg{max-width:min(720px,96vw)}
 .camw{display:grid;gap:10px}
 #camv{width:100%;max-height:70vh;background:#000;border-radius:10px}
@@ -246,7 +248,7 @@ const S={
   ['photos','Photos','photos'],['receiptId','Receipt','receipt'],['notes','Notes','textarea']]},
  receipts:{noun:'receipt',col:'receipts',fields:[
   ['store','Store','text'],['date','Order date','date'],['orderNo','Order number','text'],
-  ['subtotal','Subtotal','number'],['shipping','Shipping','number'],['tax','Tax','number'],['total','Total','number'],
+  ['subtotal','Subtotal','number'],['discount','Discount','number'],['shipping','Shipping','number'],['tax','Tax','number'],['total','Total','number'],
   ['file','Receipt file (photo or PDF)','file','image/*,application/pdf'],['items','Items (one per line)','textarea'],['notes','Notes','textarea']]}
 };
 const TABS={firearms:'firearms',scopes:'scopes',addons:'gear',ammo:'ammo',cleaning:'cleaning',targets:'targets',range:'range',locations:'',receipts:'receipts'};
@@ -277,12 +279,13 @@ function lows(){return Object.entries(calTotals()).filter(([k,v])=>isLow(k,v)).m
 
 function route(){let h=location.hash.slice(1);if(h==='accessories')h='addons';tab=h in TABS?h:'firearms';
  for(const a of $('tabs').children)a.getAttribute('href')==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
- $('add').hidden=tab==='locations';$('scan').hidden=tab!=='receipts';if(TABS[tab])$('add').textContent='Add '+S[TABS[tab]].noun;render()}
+ $('add').hidden=tab==='locations';$('scan').hidden=true;if(TABS[tab])$('add').textContent='Add '+S[TABS[tab]].noun;render()}
 addEventListener('hashchange',route);
 
 const fileLink=(id,name,txt,drive)=>{const h=drive?driveView(id):!id||WEB?'':'/_blob/'+encodeURIComponent(id);return h?`<a href="${esc(h)}" target="_blank" rel="noopener">${esc(txt||name||'Open file')}</a>`:''};
 const recLink=id=>{const r=D.receipts.find(x=>x.id===id);if(!r)return'';const f=r.file?fileLink(r.file,r.fileName,'Open receipt',r.fileDrive):'';return f?' '+f:r.driveUrl&&/^https:\/\/drive\.google\.com\//.test(r.driveUrl)?` <a href="${esc(r.driveUrl)}" target="_blank" rel="noopener">Open receipt</a>`:''};
-const recName=id=>{const r=D.receipts.find(x=>x.id===id);return r?`${r.store||'Receipt'}${r.orderNo?' #'+r.orderNo:''}`:''};
+const recTitle=r=>r.store||String(r.fileName||'').replace(/\.[a-z0-9]+$/i,'').replace(/^\d{4}-\d\d-\d\d\s+/,'')||'Receipt';
+const recName=id=>{const r=D.receipts.find(x=>x.id===id);return r?`${recTitle(r)}${r.orderNo?' #'+r.orderNo:''}`:''};
 const goesCats=()=>[...new Set(D.gear.map(x=>String(x.fits||'')).filter(f=>f.startsWith('cat:')).map(f=>f.slice(4).trim()).filter(Boolean))].sort();
 const gunName=id=>{if(String(id||'').startsWith('cat:'))return String(id).slice(4);const g=D.firearms.find(x=>x.id===id);return g?(g.name||[g.make,g.model].filter(Boolean).join(' ')||'Firearm'):''};
 const itemName=(k,o)=>k==='firearms'?gunName(o.id):k==='ammo'?[o.caliber,o.brand,o.grain&&o.grain+' gr'].filter(Boolean).join(' ')||'Ammo':o.name||KLAB[k];
@@ -374,8 +377,8 @@ function card(k,o){
   title=o.name||'Cleaning supply';
   meta=[o.brand?`<span>${esc(o.brand)}</span>`:'',o.kind?`<span>${esc(o.kind)}</span>`:'',o.qty||o.unit?`<span><b>${o.qty?num(o.qty):''}</b>${o.unit?' '+esc(o.unit):''}</span>`:'',o.price?`<span>${money(o.price)}</span>`:'',o.store?`<span>${esc(o.store)}</span>`:'',o.date?`<span>${fmtDate(o.date)}</span>`:'',stTag(o.status),where(o),rec];
  }else{
-  title=o.store||'Receipt';
-  meta=[o.orderNo?`<span>Order <b>#${esc(o.orderNo)}</b></span>`:'',o.date?`<span>${fmtDate(o.date)}</span>`:'',o.total?`<span>Total <b>${money(o.total)}</b></span>`:'',o.file&&fileLink(o.file,o.fileName,'Open receipt',o.fileDrive)?`<span>${fileLink(o.file,o.fileName,'Open receipt',o.fileDrive)}</span>`:o.driveUrl?'':'<span>No file attached</span>',o.driveUrl&&/^https:\/\//.test(o.driveUrl)?`<span><a href="${esc(o.driveUrl)}" target="_blank" rel="noopener">Copy in Drive</a></span>`:''];
+  title=recTitle(o);if(o.file&&!o.store&&!o.items)acts=`<button class="pri" data-reread="${esc(o.id)}">Read this receipt</button>`+acts;else if(o.file)acts=`<button class="ghost" data-reread="${esc(o.id)}">Read again</button>`+acts;
+  meta=[o.orderNo?`<span>Order <b>#${esc(o.orderNo)}</b></span>`:'',o.date?`<span>${fmtDate(o.date)}</span>`:'',o.subtotal?`<span>Subtotal ${money(o.subtotal)}</span>`:'',o.discount?`<span>Discount ${money(o.discount)}</span>`:'',o.shipping?`<span>Shipping ${money(o.shipping)}</span>`:'',o.tax?`<span>Tax ${money(o.tax)}</span>`:'',o.total?`<span>Total <b>${money(o.total)}</b></span>`:'',o.file&&fileLink(o.file,o.fileName,'Open receipt',o.fileDrive)?`<span>${fileLink(o.file,o.fileName,'Open receipt',o.fileDrive)}</span>`:o.driveUrl?'':'<span>No file attached</span>',o.driveUrl&&/^https:\/\//.test(o.driveUrl)?`<span><a href="${esc(o.driveUrl)}" target="_blank" rel="noopener">Copy in Drive</a></span>`:''];
   const it=String(o.items||'').split('\n').filter(Boolean);if(it.length)extra=`<ul class="items">${it.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
  }
  return `<article class="card"><div><h3>${esc(title)}</h3><div class="meta">${meta.filter(Boolean).join('')}</div>${extra||(k==='ammo'||k==='cleaning'?picStrip(o):'')}${o.notes?`<div class="meta">${esc(o.notes)}</div>`:''}</div><div class="acts">${acts}</div></article>`;
@@ -385,6 +388,7 @@ $('view').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.edit)openForm(b.dataset.k||TABS[tab],b.dataset.edit);
  if(b.dataset.shots)openShots(b.dataset.shots);
+ if(b.dataset.reread)rereadReceipt(b.dataset.reread);
  if(b.dataset.cam)camToItem(b.dataset.k||TABS[tab],b.dataset.cam);
  if(b.dataset.addon)openForm(b.dataset.kind||'gear',null,{fits:b.dataset.addon,date:today(),status:'Received'});
  if(b.dataset.clean)save('firearms',b.dataset.clean,{lastCleaned:today()},'Marked cleaned today');
@@ -395,7 +399,7 @@ $('view').addEventListener('change',e=>{const t=e.target,v=t.value===''?null:num
  if(t.dataset.price)save('gear',t.dataset.price,{price:v},'Price saved').catch(()=>toast('That price didn’t save'));
  if(t.dataset.base)save('firearms',t.dataset.base,{price:v},'Base price saved').catch(()=>toast('That price didn’t save'))});
 $('q').addEventListener('input',render);
-$('add').onclick=()=>{if(TABS[tab])openForm(TABS[tab],null,TABS[tab]==='range'?{date:today()}:undefined)};
+$('add').onclick=()=>{if(TABS[tab]==='receipts'){openScan();return}if(TABS[tab])openForm(TABS[tab],null,TABS[tab]==='range'?{date:today()}:undefined)};
 
 function opts(list,val){return list.map(([v,t])=>`<option value="${esc(v)}"${v===val?' selected':''}>${esc(t)}</option>`).join('')}
 function fieldHtml([key,lab,type,extra],o){
@@ -520,96 +524,145 @@ async function camToItem(k,id){
  }catch(e){toast('That photo didn’t save: '+(e?.message||'try again'))}}
 $('frm').addEventListener('click',e=>{const b=e.target.closest('[data-camf]');if(!b)return;const key=b.dataset.camf;
  cam(!!b.dataset.vid).then(f=>{if(!f)return;(camShots[key]=camShots[key]||[]).push(f);const pv=$('f_'+key+'_cam');if(pv){if(/^video\//.test(f.type)){const sp=document.createElement('span');sp.className='note';sp.textContent='New video ('+(f.size/1048576).toFixed(1)+' MB)';pv.appendChild(sp)}else{const i=document.createElement('img');i.alt='New photo';i.src=URL.createObjectURL(f);pv.appendChild(i)}}})});
-// ---------- Scan a receipt: reads the text on this device, suggests where each item goes, and you check it before saving ----------
+// ---------- Scan a receipt: reads it on this device, fills in every detail, suggests where each item goes, and you check it before saving ----------
 const loadJs=src=>new Promise((ok,no)=>{if(document.querySelector(`script[data-src="${src}"]`)){ok();return}const el=document.createElement('script');el.src=src;el.dataset.src=src;el.onload=ok;el.onerror=()=>no(new Error('the receipt reader couldn’t load'));document.head.appendChild(el)});
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-async function pdfText(f){await loadJs(PDFJS);const P=window.pdfjsLib;P.GlobalWorkerOptions.workerSrc=PDFJS.replace('pdf.min.js','pdf.worker.min.js');
- const doc=await P.getDocument({data:await f.arrayBuffer()}).promise,out=[];
- for(let n=1;n<=Math.min(doc.numPages,8);n++){const tc=await(await doc.getPage(n)).getTextContent(),rows=[];
-  for(const it of tc.items){if(!it.str||!it.str.trim())continue;const y=it.transform[5],x=it.transform[4];let r=rows.find(r=>Math.abs(r.y-y)<=3);if(!r){r={y,parts:[]};rows.push(r)}r.parts.push({x,t:it.str})}
-  rows.sort((a,b)=>b.y-a.y);for(const r of rows)out.push(r.parts.sort((a,b)=>a.x-b.x).map(q=>q.t).join(' '))}
- return out.join('\n')}
+async function pdfRead(f){await loadJs(PDFJS);const P=window.pdfjsLib;P.GlobalWorkerOptions.workerSrc=PDFJS.replace('pdf.min.js','pdf.worker.min.js');
+ const doc=await P.getDocument({data:await f.arrayBuffer()}).promise,rows=[];
+ for(let n=1;n<=Math.min(doc.numPages,8);n++){const tc=await(await doc.getPage(n)).getTextContent(),pr=[];
+  for(const it of tc.items){if(!it.str||!it.str.trim())continue;const y=it.transform[5],x=it.transform[4];let r=pr.find(r=>Math.abs(r.y-y)<=3);if(!r){r={y,parts:[]};pr.push(r)}r.parts.push({x,t:it.str.trim()})}
+  pr.sort((a,b)=>b.y-a.y);for(const r of pr){r.parts.sort((a,b)=>a.x-b.x);rows.push(r)}}
+ return{text:rows.map(r=>r.parts.map(p=>p.t).join(' ')).join('\n'),rows}}
 async function imgText(f,prog){await loadJs(TESS);const r=await window.Tesseract.recognize(await shrink(f,2400,.92),'eng',{logger:m=>{if(m.status==='recognizing text'&&prog)prog(Math.round(m.progress*100))}});return r.data.text}
-const STORES=['Palmetto State Armory','EuroOptic','Longshot','Home Depot','Amazon','Brownells','MidwayUSA','Midway USA','Cabela','Bass Pro','OpticsPlanet','Optics Planet','Primary Arms','Sportsman','Academy','Walmart','Target','Lowe','Optics Warehouse','Ammo To Go','Lucky Gunner','Natchez','Scheels','Rural King','Tractor Supply','GunBroker','Grab A Gun','Sig Sauer','Vortex','Holosun','Aero Precision','AeroShot','Modout'];
-const CALS=[[/9\s?mm|9x19|9mm luger/i,'9mm'],[/\.?40\s?(s&w|sw|cal)/i,'.40 S&W'],[/\.?45\s?(acp|auto)/i,'.45 ACP'],[/\.?380/i,'.380 ACP'],[/5\.56|556\b/i,'5.56'],[/\.223|223 rem/i,'.223'],[/\.?308|7\.62x51/i,'.308'],[/6\.5\s?creed/i,'6.5 Creedmoor'],[/\.?22\s?(lr|long rifle)/i,'.22 LR'],[/12\s?(ga|gauge)/i,'12 ga'],[/20\s?(ga|gauge)/i,'20 ga'],[/300\s?(blk|blackout)/i,'.300 BLK'],[/10\s?mm/i,'10mm'],[/\.?357/i,'.357'],[/\.?38\s?sp/i,'.38 Special'],[/7\.62x39/i,'7.62x39']];
+async function readReceipt(f,msg){const pdf=/pdf/i.test(f.type)||/\.pdf$/i.test(f.name||'');
+ try{if(pdf){const{text,rows}=await pdfRead(f);return{r:parseReceipt(text,rows),ok:!!text.trim()}}
+  const t=await imgText(f,n=>msg&&msg(`Reading your receipt… ${n}%`));return{r:parseReceipt(t),ok:!!t.trim()}}
+ catch(e){return{r:parseReceipt(''),ok:false}}}
+const STORES=[['Palmetto State Armory',/palmetto\s*state|palmettostatearmory/i],['EuroOptic',/euro\s*optic/i],['Longshot Target Cameras',/longshot/i],['The Home Depot',/home\s*depot/i],['Amazon',/amazon/i],['Brownells',/brownells/i],['MidwayUSA',/midway\s*usa/i],["Cabela's",/cabela/i],['Bass Pro Shops',/bass\s*pro/i],['OpticsPlanet',/optics\s*planet/i],['Primary Arms',/primary\s*arms/i],["Sportsman's Warehouse",/sportsman'?s\s*warehouse/i],['Academy Sports',/academy\s*sports/i],['Walmart',/walmart/i],["Lowe's",/lowe'?s\b/i],['Lucky Gunner',/lucky\s*gunner/i],['Natchez',/natchez/i],['Scheels',/scheels/i],['Rural King',/rural\s*king/i],['Tractor Supply',/tractor\s*supply/i],['GunBroker',/gunbroker/i],['Grab A Gun',/grab\s*a\s*gun/i],['Sig Sauer',/sig\s*sauer|sigsauer\.com/i],['Vortex Optics',/vortex\s*optics/i],['Holosun',/holosun/i],['Aero Precision',/aero\s*precision/i],['AEROSHOT',/aeroshot/i],['MODOUT',/modout/i],['Ammo To Go',/ammo\s*to\s*go/i],['Target',/\btarget\.com\b|target\s*corporation/i],['Optics Warehouse',/optics\s*warehouse/i],["Dick's Sporting Goods",/dick'?s\s*sporting/i],['Bereli',/bereli/i],['Ammoman',/ammoman/i],['Gritr',/gritr/i]];
+const CALS=[[/9\s?mm|9x19/i,'9mm'],[/\.?40\s?(s&w|sw|cal)/i,'.40 S&W'],[/\.?45\s?(acp|auto)/i,'.45 ACP'],[/\.?380/i,'.380 ACP'],[/5\.56|556\b/i,'5.56'],[/\.223|223 rem/i,'.223'],[/\.?308|7\.62x51/i,'.308'],[/6\.5\s?creed/i,'6.5 Creedmoor'],[/\.?22\s?(lr|long rifle)/i,'.22 LR'],[/12\s?(ga|gauge)/i,'12 ga'],[/20\s?(ga|gauge)/i,'20 ga'],[/300\s?(blk|blackout)/i,'.300 BLK'],[/10\s?mm/i,'10mm'],[/\.?357/i,'.357'],[/\.?38\s?sp/i,'.38 Special'],[/7\.62x39/i,'7.62x39']];
 function guessK(n){const t=n.toLowerCase();
  if(/target camera|camera|tripod/.test(t))return'gear';
- if(/\b(ammo|ammunition|cartridges?|fmj|jhp|hollow ?point|grain|\d+\s?gr\b|rounds?|rds|shotshell|buckshot|birdshot|slug)\b/.test(t)||CALS.some(([r])=>r.test(n))&&/\b(box|rds|rounds|ct|count|gr|grain|fmj|jhp)\b/.test(t))return'ammo';
- if(/\b(scope|red ?dot|green ?dot|optic|holographic|lpvo|magnifier|reticle|prism|thermal|night vision|\d+(\.\d+)?-\d+(\.\d+)?x)\b|\b\d+x\d+mm\b/.test(t))return'scopes';
- if(/\b(solvent|clp|oil|lube|lubricant|patch(es)?|bore|brush|cleaning|jag|rod|swabs?|hoppe|otis|ballistol|degreaser|gun ?scrubber|mat)\b/.test(t))return'cleaning';
+ if(/\b(magazine|mag|loader|unloader|maglula|uplula|insert|organizer|storage|holster|ammo (can|box|case)|case|bag|tool ?box)\b/.test(t))return'gear';
+ if(/\b(ammo|ammunition|cartridges?|fmj|jhp|hollow ?point|grain|\d+\s?gr\b|rounds?|rds|shotshell|buckshot|birdshot|slug)\b/.test(t))return'ammo';
+ if(/\b(scope|red ?dot|green ?dot|optic|holographic|lpvo|magnifier|reticle|prism|thermal|night vision|dot sight|riflescope|\d+(\.\d+)?-\d+(\.\d+)?x)\b|\b\d+x\d+mm\b/.test(t))return'scopes';
+ if(/\b(solvent|clp|oil|lube|lubricant|patch(es)?|bore|brush|cleaning|cleaner|jag|rod|swabs?|hoppe'?s?|otis|ballistol|degreaser|gun ?scrubber|cleaning mat)\b/.test(t))return'cleaning';
  if(/\b(targets?|steel plate|splatter|silhouette|bullseye|gong|target stand)\b/.test(t))return'targets';
- if(/\b(pistol|rifle|shotgun|revolver|handgun|carbine)\b/.test(t)&&!/\b(case|bag|sling|mag|magazine|holster|scope|mount|cleaning|kit|grip|stock|light|laser)\b/.test(t))return'firearms';
+ if(/\b(pistol|rifle|shotgun|revolver|handgun|carbine|firearm)\b/.test(t)&&!/\b(case|bag|sling|mag|magazine|holster|scope|mount|cleaning|kit|grip|stock|light|laser|sight|protection|cleaner)\b/.test(t))return'firearms';
  return'gear'}
-function parseReceipt(text){
- const lines=String(text||'').split(/\r?\n/).map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean),all=lines.join(' ');
- const amts=l=>[...l.matchAll(/(?<![\d.])\$?\s?(\d{1,3}(?:,\d{3})+|\d{1,5})\.(\d{2})(?!\d)/g)].map(x=>parseFloat(x[1].replace(/,/g,'')+'.'+x[2]));
- const R={store:'',date:'',orderNo:'',subtotal:null,tax:null,shipping:null,total:null,items:[]};
- R.store=STORES.find(n=>new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'\\s*'),'i').test(all))||'';
- const M={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};const pad=n=>String(n).padStart(2,'0');
- let d=all.match(/\b(20\d\d)-(\d\d)-(\d\d)\b/);if(d)R.date=`${d[1]}-${d[2]}-${d[3]}`;
- else if(d=all.match(/\b(\d{1,2})\/(\d{1,2})\/(20\d\d|\d\d)\b/))R.date=`${d[3].length===2?'20'+d[3]:d[3]}-${pad(d[1])}-${pad(d[2])}`;
- else if(d=all.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2}),?\s+(20\d\d)\b/i))R.date=`${d[3]}-${pad(M[d[1].toLowerCase()])}-${pad(d[2])}`;
- const o=[...all.matchAll(/order\s*(?:#|number|no\.?|id)?\s*[:#]?\s*([A-Z0-9][A-Z0-9-]{4,})/gi)].find(x=>/\d/.test(x[1]));if(o)R.orderNo=o[1];
- const SKIP=/\b(sub\s*total|total|tax|shipping|freight|handling|delivery|discounts?|savings|coupons?|promo|change due|cash|visa|mastercard|amex|discover|card ending|balance|payment|tender|paid|refund|invoice|phone|www\.|https?:|thank|points|reward|gift card)\b/i;
- for(let i=0;i<lines.length;i++){const l=lines[i],m=amts(l);if(!m.length)continue;const lab=l.toLowerCase();
-  if(/sub\s*-?\s*total/.test(lab)){R.subtotal=m.at(-1);continue}
-  if(/\b(sales )?tax\b/.test(lab)){R.tax=m.at(-1);continue}
-  if(/shipping|freight|delivery|handling/.test(lab)){R.shipping=m.at(-1);continue}
-  if(/\b(order |grand )?total\b|amount due|amount charged/.test(lab)){R.total=m.at(-1);continue}
-  if(SKIP.test(l))continue;
-  let name=l.replace(/(?<![\d.])\$?\s?\d[\d,]*\.\d{2}(?!\d)/g,' ').replace(/\s+/g,' ').trim(),qty=1;
-  const q=name.match(/\b(?:qty|quantity)\s*[:.]?\s*(\d{1,3})\b/i)||name.match(/^(\d{1,3})\s*(?:x|@|ea)\s+/i)||name.match(/\s(\d{1,3})\s*(?:x|@|ea)\s*$/i);
-  if(q){qty=Math.max(1,parseInt(q[1]));name=name.replace(q[0],' ').trim()}
-  else{const nx=lines[i+1]||'',nq=!amts(nx).length&&nx.match(/\b(?:qty|quantity)\s*[:.]?\s*(\d{1,3})\b/i);if(nq)qty=Math.max(1,parseInt(nq[1]));
+const AMT=/(?<![\d.])-?\s?\$\s?(\d{1,3}(?:,\d{3})+|\d{1,6})\.(\d{2})(?!\d)|(?<![\d.$])(\d{1,3}(?:,\d{3})+|\d{1,6})\.(\d{2})(?![\d%])/g;
+const amts=l=>[...String(l).matchAll(AMT)].map(x=>parseFloat((x[1]||x[3]).replace(/,/g,'')+'.'+(x[2]||x[4])));
+const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12},pad=n=>String(n).padStart(2,'0');
+function findDate(s){let d;
+ if(d=s.match(/\b(20\d\d)-(\d\d)-(\d\d)\b/))return`${d[1]}-${d[2]}-${d[3]}`;
+ if(d=s.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(20\d\d)\b/i))return`${d[3]}-${pad(MON[d[1].slice(0,3).toLowerCase()])}-${pad(d[2])}`;
+ if(d=s.match(/\b(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+(20\d\d)\b/i))return`${d[3]}-${pad(MON[d[2].slice(0,3).toLowerCase()])}-${pad(d[1])}`;
+ if(d=s.match(/\b(\d{1,2})\/(\d{1,2})\/(20\d\d|\d\d)\b/))return`${d[3].length===2?'20'+d[3]:d[3]}-${pad(d[1])}-${pad(d[2])}`;
+ return''}
+const SUMRX=/\b(sub\s*-?\s*total|total|tax|shipping|freight|handling|delivery|discounts?|savings|coupons?|promo|grand)\b/i;
+const SKIP=/\b(sub\s*-?\s*total|total|tax|shipping|freight|handling|delivery|discounts?|savings|coupons?|promo|change due|cash|visa|mastercard|amex|discover|card ending|balance|payment|tender|paid|refund|invoice|phone|www\.|https?:|thank|points|reward|gift card|order\s*(#|number|date)|subtotal)\b/i;
+const META=/^(sku|item\s*#|model|part|upc|mpn|qty|quantity|ordered|shipped|ships|in stock|backorder|color|colour|size|condition|sold by|seller|delivered|arrives|return|price)\b/i;
+function parseReceipt(text,rows){
+ const lines=String(text||'').split(/\r?\n/).map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean),all=lines.join('\n');
+ const R={store:'',date:'',orderNo:'',subtotal:null,discount:null,shipping:null,tax:null,total:null,items:[]};
+ let best=Infinity;for(const[n,re]of STORES){const m=all.match(re);if(m&&m.index<best){best=m.index;R.store=n}}
+ for(const l of lines){if(/\b(order|purchase|invoice|transaction|placed)\b.{0,12}\b(date|on)\b|\bdate\s*(ordered|placed|of purchase)\b/i.test(l)){const d=findDate(l);if(d){R.date=d;break}}}
+ if(!R.date)R.date=findDate(all);
+ const o=[...all.matchAll(/\b(?:order|invoice|receipt|transaction|confirmation)\s*(?:#|number|no\.?|id)?\s*[:#]?\s*([A-Z0-9][A-Z0-9-]{3,})/gi)].find(x=>/\d/.test(x[1]));if(o)R.orderNo=o[1];
+ const seen=new Set();
+ for(const l of lines){const m=amts(l);if(!m.length)continue;const lab=l.toLowerCase(),v=Math.abs(m.at(-1)),key=lab.replace(AMT,'').trim()+'|'+v;if(seen.has(key))continue;seen.add(key);
+  if(/sub\s*-?\s*total/.test(lab)){if(R.subtotal==null)R.subtotal=v}
+  else if(/\btax\b/.test(lab)&&!/before tax|pre-?tax|tax\s*id/.test(lab)){R.tax=Math.round(((R.tax||0)+v)*100)/100}
+  else if(/shipping|freight|delivery|handling/.test(lab)){if(R.shipping==null)R.shipping=v}
+  else if(/discounts?|savings|coupons?|promo/.test(lab)){R.discount=Math.round(((R.discount||0)+v)*100)/100}
+  else if(/\bgrand\s*total\b|amount\s*(due|charged|paid)|order\s*total|\btotal\s*(charged|paid)\b/.test(lab))R.total=v
+  else if(/^\s*total\b/.test(lab)&&R.total==null)R.total=v}
+ if(R.total==null){const t=lines.filter(l=>/\btotal\b/i.test(l)&&!/sub/i.test(l)).map(l=>amts(l).at(-1)).filter(x=>x!=null);if(t.length)R.total=Math.abs(t.at(-1))}
+ const push=(name,qty,price,total)=>{name=String(name||'').replace(/\s+/g,' ').replace(/^[-–•*#:\s]+|[-–•*:@,\s]+$/g,'').trim();if(!/[a-z]{3}/i.test(name))return null;
+  qty=Math.max(1,Math.round(qty||1));if(price==null&&total!=null)price=total/qty;if(total==null&&price!=null)total=price*qty;
+  const it={name,qty,price:price==null?null:Math.round(price*100)/100,total:total==null?null:Math.round(total*100)/100,k:'gear',on:true};R.items.push(it);return it};
+ // Table receipts: use the column header (Item / SKU / Price / Qty / Total)
+ if(rows&&rows.length){let cols=null,cur=null,used=false;
+  for(const r of rows){const txt=r.parts.map(p=>p.t).join(' ');
+   const h=/\b(product|item|description|name)\b/i.test(txt)&&/\b(price|qty|quantity|amount|subtotal|total)\b/i.test(txt)&&r.parts.length>=3&&!amts(txt).length;
+   if(h){cols=r.parts.map(p=>{const t=p.t.toLowerCase();return{x:p.x,c:/product|item|description|name/.test(t)?'name':/sku|part|model|upc|item\s*#/.test(t)?'sku':/qty|quantity/.test(t)?'qty':/price|each|unit|rate/.test(t)?'price':/total|amount|ext/.test(t)?'total':'other'}});cur=null;continue}
+   if(!cols)continue;
+   if(SUMRX.test(txt)&&amts(txt).length||/order information|billing|payment method|shipping address/i.test(txt)){cols=null;cur=null;continue}
+   const v={};for(const p of r.parts){let b=cols[0],bd=Infinity;for(const c of cols){const d=Math.abs(c.x-p.x);if(d<bd){bd=d;b=c}}(v[b.c]=v[b.c]||[]).push(p.t)}
+   const g=k=>(v[k]||[]).join(' ').trim(),pm=amts(g('price')),tm=amts(g('total'));
+   if(pm.length||tm.length){const q=(g('qty').match(/\d+/)||[])[0];cur=push(g('name'),q?parseInt(q):1,pm.length?pm[0]:null,tm.length?tm.at(-1):null);used=true}
+   else if(cur&&g('name')&&!META.test(g('name')))cur.name=(cur.name+' '+g('name')).replace(/\s+/g,' ').trim()}
+  if(used){for(const it of R.items)it.k=guessK(it.name);return R}}
+ // Line-by-line receipts
+ let cur=null;
+ for(let i=0;i<lines.length;i++){const l=lines[i],m=amts(l);
+  if(!m.length){if(cur&&!SKIP.test(l)&&!META.test(l)&&l.length<70&&/[a-z]{3}/i.test(l)&&!amtsNext(i))cur.name+=' '+l;continue}
+  if(SKIP.test(l)){cur=null;continue}
+  let name=l.replace(AMT,' ').replace(/\s+/g,' ').trim(),qty=1;
+  const q=name.match(/\b(?:qty|quantity|ordered)\s*[:.]?\s*(\d{1,3})\b/i)||name.match(/^(\d{1,3})\s*(?:x|@|ea)\s+/i)||name.match(/\s(\d{1,3})\s*(?:x|@|ea)\s*$/i);
+  if(q){qty=parseInt(q[1]);name=name.replace(q[0],' ').trim()}
+  else{const nx=lines[i+1]||'',nq=!amts(nx).length&&nx.match(/\b(?:qty|quantity)\s*[:.]?\s*(\d{1,3})\b/i);if(nq)qty=parseInt(nq[1]);
    else{const t=name.match(/\s(\d{1,3})$/);if(t&&m.length>=2&&Math.abs(m[0]*parseInt(t[1])-m.at(-1))<0.02){qty=parseInt(t[1]);name=name.slice(0,-t[0].length).trim()}}}
-  if(!/[a-z]{3}/i.test(name)&&i>0&&!amts(lines[i-1]).length&&!SKIP.test(lines[i-1]))name=lines[i-1];
-  name=name.replace(/^[-–•*#:\s]+|[-–•*:@\s]+$/g,'').trim();
-  if(!/[a-z]{3}/i.test(name)||name.length>140)continue;
-  const unit=m.length>=2?m[0]:m.at(-1)/qty;
-  R.items.push({name,qty,price:Math.round(unit*100)/100,k:guessK(name),on:true})}
- return R}
+  if(!/[a-z]{3}/i.test(name)&&i>0&&!amts(lines[i-1]).length&&!SKIP.test(lines[i-1])){name=lines[i-1];if(cur&&cur.name.endsWith(' '+name)){cur.name=cur.name.slice(0,-name.length-1)}}
+  cur=push(name,qty,m.length>=2?m[0]:null,m.at(-1))}
+ for(const it of R.items)it.k=guessK(it.name);
+ return R;
+ function amtsNext(i){const n=lines[i+1]||'';return amts(n).length&&!/[a-z]{3}/i.test(n.replace(AMT,''))}}
 const SECTS=[['firearms','Firearm'],['scopes','Scope'],['gear','Accessory'],['ammo','Ammo'],['cleaning','Cleaning'],['targets','Target'],['','Skip it']];
-function scanLine(x,i){return `<div class="scanl" data-sl="${i}"><input type="checkbox" aria-label="Save this item" data-f="on"${x.on?' checked':''}><input aria-label="Item" data-f="name" value="${esc(x.name)}"><select aria-label="Where it goes" data-f="k">${opts(SECTS,x.k)}</select><input class="q" aria-label="Quantity" type="number" min="1" data-f="qty" value="${x.qty}"><input class="pr" aria-label="Price each" type="number" step="any" inputmode="decimal" data-f="price" value="${x.price??''}" placeholder="Each"></div>`}
+const lineTot=x=>x.price!=null&&x.price!==''?Math.round(num(x.price)*(num(x.qty)||1)*100)/100:null;
+function scanLine(x,i){return `<div class="scanl" data-sl="${i}"><input type="checkbox" aria-label="Save this item" data-f="on"${x.on?' checked':''}><textarea rows="2" aria-label="Item" data-f="name">${esc(x.name)}</textarea><select aria-label="Where it goes" data-f="k">${opts(SECTS,x.k)}</select><input class="q" aria-label="Quantity" type="number" min="1" data-f="qty" value="${x.qty}"><input class="pr" aria-label="Price each" type="number" step="any" inputmode="decimal" data-f="price" value="${x.price??''}" placeholder="Each"><span class="lt" data-lt>${money(lineTot(x))}</span></div>`}
+const recFileName=(store,date,order,f)=>{const ext=(String(f&&f.name||'').match(/\.(pdf|jpe?g|png|heic|webp)$/i)||[,/pdf/i.test(f&&f.type||'')?'pdf':'jpg'])[1].toLowerCase();return [store||'Receipt',order?'order '+order:''].filter(Boolean).join(' ').replace(/[\/\\:*?"<>|#]/g,'-').slice(0,80)+'.'+ext};
 function openScan(){
- if(!assets||!db){toast('Connect your log first to scan receipts');return}
+ if(!assets||!db){toast('Connect your log first to add receipts');return}
  dlgState={mode:'scan'};
- $('frm').innerHTML=`<h2>Scan a receipt</h2><p class="note">Pick a photo or PDF of your receipt. Mail Call reads it on this device and suggests where each item goes. You check every line before anything is saved.</p><div class="grid2"><label class="full"><span>Receipt (photo or PDF)</span><input id="sc_f" type="file" accept="image/*,application/pdf"></label></div><p id="ferr" class="note"></p><div class="dlgacts"><button type="button" class="ghost" id="fcancel">Cancel</button><button type="submit" class="pri" id="fsave">Read receipt</button></div>`;
- $('fcancel').onclick=closeDlg;
+ $('frm').innerHTML=`<h2>Add a receipt</h2><p class="note">Pick a photo or PDF of your receipt. Mail Call reads the store, date, order number, totals and every item, and suggests where each item goes. You check it all before anything is saved.</p><div class="grid2"><label class="full"><span>Receipt (photo or PDF)</span><input id="sc_f" type="file" accept="image/*,application/pdf"></label></div><p id="ferr" class="note"></p><div class="dlgacts"><button type="button" class="ghost" id="sc_hand">Type it in instead</button><button type="button" class="ghost" id="fcancel">Cancel</button><button type="submit" class="pri" id="fsave">Read receipt</button></div>`;
+ $('fcancel').onclick=closeDlg;$('sc_hand').onclick=()=>openForm('receipts');
+ $('sc_f').onchange=()=>{if($('sc_f').files[0])$('frm').requestSubmit()};
  $('frm').onsubmit=async ev=>{ev.preventDefault();const f=$('sc_f').files[0];if(!f){$('ferr').textContent='Pick a receipt first.';return}
-  $('fsave').disabled=true;let text='';
-  try{$('ferr').textContent='Reading your receipt…';text=/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)?await pdfText(f):await imgText(f,n=>{$('ferr').textContent=`Reading your receipt… ${n}%`})}
-  catch(e){text=''}
-  const r=parseReceipt(text);if(!r.items.length)r.items.push({name:'',qty:1,price:null,k:'gear',on:true});
-  scanReview(f,r,!text)};
+  $('fsave').disabled=true;$('ferr').textContent='Reading your receipt…';
+  const{r,ok}=await readReceipt(f,m=>$('ferr').textContent=m);scanReview(f,r,!ok,null)};
  if(!$('dlg').open)$('dlg').showModal()}
-function scanReview(f,r,failed){
+async function rereadReceipt(id){
+ const rc=D.receipts.find(x=>x.id===id);if(!rc||!rc.file){toast('This receipt has no file to read');return}
+ toast('Reading your receipt…');
+ try{let f;
+  if(rc.fileDrive){if(!WEB||!DS.cfg)throw new Error('open Mail Call from your installed app to read this one');const o=await DS.call({op:'get',id:rc.file});const b=Uint8Array.from(atob(o.data),c=>c.charCodeAt(0));f=new File([b],o.name||rc.fileName||'receipt',{type:o.type||'application/pdf'})}
+  else{const res=await fetch('/_blob/'+encodeURIComponent(rc.file));if(!res.ok)throw new Error('the file couldn’t be opened');const b=await res.blob();f=new File([b],rc.fileName||'receipt',{type:b.type})}
+  const{r,ok}=await readReceipt(f);
+  for(const k of['store','date','orderNo','subtotal','discount','shipping','tax','total'])if(r[k]==null||r[k]==='')r[k]=rc[k]??r[k];
+  dlgState={mode:'scan'};scanReview(f,r,!ok,rc);if(!$('dlg').open)$('dlg').showModal();$('toast').hidden=true}
+ catch(e){toast('Couldn’t read it: '+(e?.message||'try again'))}}
+function scanReview(f,r,failed,rc){
  const n=v=>v==null?'':v;
- $('frm').innerHTML=`<h2>Check your receipt</h2><p class="note">${failed?'Mail Call couldn’t read the text on this receipt, so add the items yourself. The receipt is still saved with them.':`Mail Call found ${r.items.length} item${r.items.length>1?'s':''}. Fix anything it got wrong, untick anything you don't want, then save.`}</p>
- <div class="grid2"><label><span>Store</span><input id="sc_store" value="${esc(r.store)}"></label><label><span>Date</span><input id="sc_date" type="date" value="${esc(r.date||today())}"></label><label><span>Order number</span><input id="sc_order" value="${esc(r.orderNo)}"></label><label><span>Total</span><input id="sc_total" type="number" step="any" inputmode="decimal" value="${n(r.total)}"></label><label><span>Tax</span><input id="sc_tax" type="number" step="any" inputmode="decimal" value="${n(r.tax)}"></label><label><span>Shipping</span><input id="sc_ship" type="number" step="any" inputmode="decimal" value="${n(r.shipping)}"></label></div>
- <div class="scanl scanh"><span></span><span>Item</span><span>Goes in</span><span class="q">Qty</span><span class="pr">Price each</span></div><div id="sc_lines">${r.items.map(scanLine).join('')}</div><button type="button" class="ghost camb" id="sc_add">Add a line</button>
- <p id="ferr" class="note"></p><div class="dlgacts"><button type="button" class="ghost" id="fcancel">Cancel</button><button type="submit" class="pri" id="fsave">Save receipt and items</button></div>`;
+ $('frm').innerHTML=`<h2>Check your receipt</h2><p class="note">${failed?'Mail Call couldn’t read the text on this receipt, so fill in what you want to keep. The receipt is still saved.':`Mail Call found ${r.items.length} item${r.items.length===1?'':'s'}. Fix anything it got wrong, untick anything you don't want, then save.`}</p>
+ <div class="grid2"><label><span>Store</span><input id="sc_store" value="${esc(r.store)}"></label><label><span>Order date</span><input id="sc_date" type="date" value="${esc(r.date||today())}"></label><label><span>Order number</span><input id="sc_order" value="${esc(r.orderNo)}"></label><label><span>Subtotal</span><input id="sc_sub" type="number" step="any" inputmode="decimal" value="${n(r.subtotal)}"></label><label><span>Discount</span><input id="sc_disc" type="number" step="any" inputmode="decimal" value="${n(r.discount)}"></label><label><span>Shipping</span><input id="sc_ship" type="number" step="any" inputmode="decimal" value="${n(r.shipping)}"></label><label><span>Tax</span><input id="sc_tax" type="number" step="any" inputmode="decimal" value="${n(r.tax)}"></label><label><span>Total</span><input id="sc_total" type="number" step="any" inputmode="decimal" value="${n(r.total)}"></label></div>
+ <div class="scanl scanh"><span></span><span>Item</span><span>Goes in</span><span class="q">Qty</span><span class="pr">Each</span><span class="lt">Line total</span></div><div id="sc_lines">${(r.items.length?r.items:[{name:'',qty:1,price:null,k:'gear',on:true}]).map(scanLine).join('')}</div><button type="button" class="ghost camb" id="sc_add">Add a line</button>
+ <p class="note" id="sc_sum"></p><p id="ferr" class="note"></p><div class="dlgacts"><button type="button" class="ghost" id="fcancel">Cancel</button><button type="submit" class="pri" id="fsave">Save receipt and items</button></div>`;
+ const sum=()=>{let t=0;for(const el of $('frm').querySelectorAll('[data-sl]')){const g=k=>el.querySelector(`[data-f="${k}"]`);const lt=lineTot({price:g('price').value,qty:g('qty').value});el.querySelector('[data-lt]').textContent=money(lt);if(g('on').checked&&lt)t+=lt}$('sc_sum').textContent=t?`Items you're saving add up to ${money(t)}.`:''};
+ $('sc_lines').addEventListener('input',sum);$('sc_lines').addEventListener('change',sum);sum();
  $('fcancel').onclick=closeDlg;
- $('sc_add').onclick=()=>{r.items.push({name:'',qty:1,price:null,k:'gear',on:true});$('sc_lines').insertAdjacentHTML('beforeend',scanLine(r.items.at(-1),r.items.length-1))};
+ $('sc_add').onclick=()=>{$('sc_lines').insertAdjacentHTML('beforeend',scanLine({name:'',qty:1,price:null,k:'gear',on:true},Date.now()))};
  $('frm').onsubmit=async ev=>{ev.preventDefault();$('fsave').disabled=true;$('ferr').textContent='';
   try{
-   const it=[...$('frm').querySelectorAll('[data-sl]')].map(el=>{const g=k=>el.querySelector(`[data-f="${k}"]`);return{on:g('on').checked,name:g('name').value.trim(),k:g('k').value,qty:Math.max(1,Math.round(num(g('qty').value)||1)),price:g('price').value===''?null:num(g('price').value)}}).filter(x=>x.on&&x.name);
-   const store=$('sc_store').value.trim(),date=$('sc_date').value,now=Date.now();
+   const it=[...$('frm').querySelectorAll('[data-sl]')].map(el=>{const g=k=>el.querySelector(`[data-f="${k}"]`);return{on:g('on').checked,name:g('name').value.replace(/\s+/g,' ').trim(),k:g('k').value,qty:Math.max(1,Math.round(num(g('qty').value)||1)),price:g('price').value===''?null:num(g('price').value)}}).filter(x=>x.on&&x.name);
+   const store=$('sc_store').value.trim(),date=$('sc_date').value,orderNo=$('sc_order').value.trim(),now=Date.now(),v=id=>$(id).value===''?null:num($(id).value);
    const clean=o=>{for(const x in o)if(o[x]===null||o[x]===''||o[x]===undefined)delete o[x];return o};
-   $('ferr').textContent='Saving the receipt…';
-   const up=await assets.upload(f,'receipt'),rid=uid();
-   const sub=it.reduce((t,x)=>t+(x.price||0)*x.qty,0);
-   await db.collection('receipts').doc(rid).set(clean({store,date,orderNo:$('sc_order').value.trim(),total:$('sc_total').value===''?null:num($('sc_total').value),tax:$('sc_tax').value===''?null:num($('sc_tax').value),shipping:$('sc_ship').value===''?null:num($('sc_ship').value),subtotal:sub||null,
-    file:up.id,fileDrive:up.drive?true:null,fileName:f.name||'receipt',items:it.map(x=>`${x.name}${x.qty>1?' × '+x.qty:''}${x.price!=null?' '+money(x.price*x.qty):''}`).join('\n'),created:now,updated:now}));
+   let fileId=rc&&rc.file,fileDrive=rc&&rc.fileDrive,fileName=recFileName(store,date,orderNo,f);
+   if(!rc){$('ferr').textContent='Saving the receipt…';fileName=(date?date+' ':'')+fileName;const up=await assets.upload(new File([f],fileName,{type:f.type||'application/octet-stream'}),'receipt');fileId=up.id;fileDrive=up.drive?true:null}
+   else if(rc.fileDrive&&WEB&&DS.cfg){try{const o=await DS.call({op:'rename',id:rc.file,name:(date?date+' ':'')+fileName});fileName=o.name||fileName}catch(e){fileName=rc.fileName}}
+   else fileName=rc.fileName||fileName;
+   const rid=rc?rc.id:uid(),items=it.map(x=>`${x.name}${x.qty>1?' × '+x.qty:''}${x.price!=null?' · '+money(x.price)+' each · '+money(lineTot(x)):''}`).join('\n');
+   const keep=rc?(({id,upd,...o})=>o)(rc):{created:now};
+   await db.collection('receipts').doc(rid).set(clean({...keep,store,date,orderNo,subtotal:v('sc_sub')??(it.reduce((t,x)=>t+(lineTot(x)||0),0)||null),discount:v('sc_disc'),shipping:v('sc_ship'),tax:v('sc_tax'),total:v('sc_total'),file:fileId,fileDrive,fileName,items:items||(rc&&rc.items),updated:now}));
    let saved=0;
    for(const x of it){if(!x.k||!S[x.k])continue;$('ferr').textContent=`Filing item ${saved+1} of ${it.length}…`;
     let b;
     if(x.k==='firearms')b={name:x.name,price:x.price,acquired:date,from:store};
     else if(x.k==='ammo'){const cal=(CALS.find(([re])=>re.test(x.name))||[])[1]||'';const rb=(x.name.match(/(\d{2,4})\s*(?:rds?|rounds|ct|count|pk|pack)\b/i)||[])[1];const rounds=rb?parseInt(rb)*x.qty:null;
-     b={caliber:cal,line:x.name,boxes:x.qty,costBox:x.price,paid:x.price!=null?Math.round(x.price*x.qty*100)/100:null,bought:rounds,qty:rounds,store,date,status:'Received'}}
+     b={caliber:cal,line:x.name,boxes:x.qty,costBox:x.price,paid:lineTot(x),bought:rounds,qty:rounds,store,date,status:'Received'}}
     else b={name:x.name,price:x.price,qty:x.qty>1?x.qty:null,store,date,status:'Received'};
     b.receiptId=rid;b.created=now;b.updated=now;if(S[x.k].grp)b.grp=S[x.k].grp;
     await db.collection(S[x.k].col).doc(uid()).set(clean(b));saved++}
-   toast(`Receipt saved with ${saved} item${saved===1?'':'s'}`);closeDlg();
+   toast(`${store||'Receipt'} saved with ${saved} item${saved===1?'':'s'}`);closeDlg();
   }catch(err){$('ferr').textContent='That didn’t save: '+(err?.message||'try again');$('fsave').disabled=false}};
 }
 $('scan').onclick=openScan;
