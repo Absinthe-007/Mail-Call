@@ -290,7 +290,7 @@ const S={
  ammo:{noun:'ammo',col:'ammo',fields:[
   ['caliber','Caliber','text'],['brand','Brand','text'],['line','Product line','text'],['grain','Grain','number'],
   ['bullet','Bullet type','select',['FMJ','JHP','Soft point','Match','Frangible','Buckshot','Birdshot','Slug','Other']],
-  ['qty','Rounds on hand','number'],['boxes','Boxes bought','number'],['costBox','Cost per box','number'],['bought','Rounds bought','number'],['paid','Total paid (leave blank to use boxes × cost)','number'],
+  ['qty','Rounds on hand','number'],['reorderAt','Reorder this type at (rounds)','number'],['boxes','Boxes bought','number'],['costBox','Cost per box','number'],['bought','Rounds bought','number'],['paid','Total paid (leave blank to use boxes × cost)','number'],
   ['store','Store','text'],['date','Date bought','date'],['status','Status','select',['Ordered','Shipped','Received']],...LOC,
   ['photos','Photos','photos'],['receiptId','Receipt','receipt'],['notes','Notes','textarea']]},
  cleaning:{noun:'cleaning supply',col:'cleaning',fields:[
@@ -328,7 +328,9 @@ const ammoBought=a=>num(a.bought)||num(a.qty);
 const perRound=a=>{const b=ammoBought(a),p=ammoPaid(a);return b&&p?p/b:0};
 const pr=n=>'$'+n.toFixed(n<0.1?3:2);
 const openAcc=new Set();
-function lows(){return Object.entries(calTotals()).filter(([k,v])=>isLow(k,v)).map(([k,v])=>({k,...v,at:alertAt(k)}))}
+function lows(){const c=Object.entries(calTotals()).filter(([k,v])=>isLow(k,v)).map(([k,v])=>({k,...v,at:alertAt(k)}));
+ const t=D.ammo.filter(a=>num(a.reorderAt)>0&&num(a.qty)<=num(a.reorderAt)).map(a=>({k:'t:'+a.id,label:ammoLabel(a),have:isWay(a)?0:num(a.qty),way:isWay(a)?num(a.qty):0,at:num(a.reorderAt)}));
+ return[...c,...t]}
 
 function route(){let h=location.hash.slice(1);if(h==='accessories')h='addons';tab=h in TABS?h:'firearms';
  for(const a of $('tabs').children)a.getAttribute('href')==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
@@ -378,7 +380,9 @@ function render(){
   h+=`<section class="cal"><div class="calhead"><h2>Rounds by caliber</h2><button type="button" class="ghost" id="setAlerts">Reorder levels</button></div>${Object.entries(by).sort((a,b)=>b[1].have+b[1].way-a[1].have-a[1].way).map(([c,v])=>{const t=v.have+v.way,at=alertAt(c),low=isLow(c,v);return `<div class="row${low?' low':''}"><span>${esc(v.label)}<small class="at">${at>0?'Reorder at '+at.toLocaleString():'No reorder level'}</small></span><span class="tr"><i style="width:${(t/max*100).toFixed(1)}%;${v.have?'':'opacity:.45'}"></i></span><span>${t.toLocaleString()}${v.way&&!v.have?' due':''}${low?' <span class="tag low">Reorder</span>':''}</span></div>`}).join('')}</section>`;
   const sp={};for(const a of D.ammo){const c=ckey(a.caliber);const v=sp[c]=sp[c]||{label:a.caliber||'Unknown',paid:0,bought:0};v.paid+=ammoPaid(a);v.bought+=ammoBought(a)}
   const tp=Object.values(sp).reduce((t,v)=>t+v.paid,0),tb=Object.values(sp).reduce((t,v)=>t+v.bought,0);
-  h+=`<section class="spend"><h2>Ammo spending</h2><div class="srow hd"><span>Caliber</span><span>Rounds bought</span><span>Spent</span><span>Per round</span></div>${Object.values(sp).sort((a,b)=>b.paid-a.paid).map(v=>`<div class="srow"><span>${esc(v.label)}</span><span>${v.bought.toLocaleString()}</span><span>${money(v.paid)||'$0.00'}</span><span>${v.bought&&v.paid?pr(v.paid/v.bought):''}</span></div>`).join('')}<div class="srow tot"><span>All ammo</span><span>${tb.toLocaleString()}</span><span>${money(tp)||'$0.00'}</span><span>${tb&&tp?pr(tp/tb):''}</span></div></section>`;
+  {const RU={};for(const x of D.gear)if(grpOf(x)==='range'&&x.ammoId){const u=RU[x.ammoId]=RU[x.ammoId]||{r:0,c:0};u.r+=num(x.rounds);u.c+=num(x.costAmmo)}
+   h+=`<section class="spend"><h2>Each type of ammo</h2><div class="srow hd"><span>Type</span><span>Left</span><span>Per round</span><span>Used on Therapy Days</span></div>${D.ammo.map(a=>{const u=RU[a.id]||{r:0,c:0};const low=num(a.reorderAt)>0&&num(a.qty)<=num(a.reorderAt);return `<div class="srow"><span>${esc(ammoLabel(a))}${low?' <span class="tag low">Reorder</span>':''}</span><span>${num(a.qty).toLocaleString()}${num(a.reorderAt)>0?` <small class="at">reorder at ${num(a.reorderAt).toLocaleString()}</small>`:''}</span><span>${perRound(a)?pr(perRound(a)):''}</span><span>${u.r?u.r.toLocaleString()+' rds · '+(money(u.c)||'$0.00'):''}</span></div>`}).join('')}</section>`}
+  h+=`<section class="spend"><h2>Ammo spending by caliber</h2><div class="srow hd"><span>Caliber</span><span>Rounds bought</span><span>Spent</span><span>Per round</span></div>${Object.values(sp).sort((a,b)=>b.paid-a.paid).map(v=>`<div class="srow"><span>${esc(v.label)}</span><span>${v.bought.toLocaleString()}</span><span>${money(v.paid)||'$0.00'}</span><span>${v.bought&&v.paid?pr(v.paid/v.bought):''}</span></div>`).join('')}<div class="srow tot"><span>All ammo</span><span>${tb.toLocaleString()}</span><span>${money(tp)||'$0.00'}</span><span>${tb&&tp?pr(tp/tb):''}</span></div></section>`;
  }
  if(k==='range'&&loaded.gear&&loaded.ammo)h+=rangePanel();
  if(!loaded[S[k].col]){h+=`<div class="empty">Loading…</div>`}
@@ -412,7 +416,7 @@ function card(k,o){
  }else if(k==='ammo'){
   title=[o.caliber,o.brand].filter(Boolean).join(' · ')||'Ammo';
   const lowK=new Set(lows().map(l=>l.k));
-  meta=[lowK.has(ckey(o.caliber))?'<span class="tag low">Time to reorder</span>':'',o.line?`<span>${esc(o.line)}</span>`:'',o.grain?`<span>${esc(o.grain)} gr</span>`:'',o.bullet?`<span>${esc(o.bullet)}</span>`:'',`<span><b>${num(o.qty).toLocaleString()}</b> rounds on hand</span>`,ammoBought(o)?`<span>${ammoBought(o).toLocaleString()} bought</span>`:'',ammoPaid(o)?`<span>Paid <b>${money(ammoPaid(o))}</b></span>`:'',perRound(o)?`<span><b>${pr(perRound(o))}</b> a round</span>`:'',o.costBox?`<span>${money(o.costBox)} a box</span>`:'',o.store?`<span>From <b>${esc(o.store)}</b></span>`:'',o.date?`<span>${fmtDate(o.date)}</span>`:'',stTag(o.status),where(o),o.receiptId?`<span>Receipt: <b>${esc(recName(o.receiptId))}</b>${recLink(o.receiptId)}</span>`:''];
+  meta=[lowK.has(ckey(o.caliber))||lowK.has('t:'+o.id)?'<span class="tag low">Time to reorder</span>':'',num(o.reorderAt)>0?`<span>Reorder this type at ${num(o.reorderAt).toLocaleString()}</span>`:'',o.line?`<span>${esc(o.line)}</span>`:'',o.grain?`<span>${esc(o.grain)} gr</span>`:'',o.bullet?`<span>${esc(o.bullet)}</span>`:'',`<span><b>${num(o.qty).toLocaleString()}</b> rounds on hand</span>`,ammoBought(o)?`<span>${ammoBought(o).toLocaleString()} bought</span>`:'',ammoPaid(o)?`<span>Paid <b>${money(ammoPaid(o))}</b></span>`:'',perRound(o)?`<span><b>${pr(perRound(o))}</b> a round</span>`:'',o.costBox?`<span>${money(o.costBox)} a box</span>`:'',o.store?`<span>From <b>${esc(o.store)}</b></span>`:'',o.date?`<span>${fmtDate(o.date)}</span>`:'',stTag(o.status),where(o),o.receiptId?`<span>Receipt: <b>${esc(recName(o.receiptId))}</b>${recLink(o.receiptId)}</span>`:''];
  }else if(k==='gear'){
   title=o.name||'Accessory';
   meta=[o.brand?`<span>${esc(o.brand)}</span>`:'',o.cat?`<span>${esc(o.cat)}</span>`:'',o.fits?`<span>Goes on <b>${esc(gunName(o.fits))}</b></span>`:'',o.serial?`<span>Serial <b>${esc(o.serial)}</b></span>`:'',o.price?`<span><b>${money(o.price)}</b>${num(o.qty)>1?' × '+num(o.qty):''}</span>`:'',o.store?`<span>${esc(o.store)}</span>`:'',o.date?`<span>${fmtDate(o.date)}</span>`:'',stTag(o.status),where(o),rec];
@@ -545,7 +549,7 @@ function vidThumb(f){return new Promise(res=>{try{const v=document.createElement
  v.onloadeddata=()=>{try{v.currentTime=Math.min(0.5,(v.duration||1)/2)}catch(e){done('')}};
  v.onseeked=()=>{try{const sc=Math.min(1,480/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);c.getContext('2d').drawImage(v,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',.7))}catch(e){done('')}};
  v.onerror=()=>done('');setTimeout(()=>done(''),5000);v.src=u}catch(e){res('')}})}
-const APPV='21';
+const APPV='22';
 const mb=f=>(f.size/1048576).toFixed(1)+' MB';
 // Apple photos (HEIC) are turned into JPEG so every browser can show and read them.
 const HEIC2ANY='https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
