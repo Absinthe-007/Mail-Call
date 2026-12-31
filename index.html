@@ -17,6 +17,15 @@
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 [hidden]{display:none!important}
+.stat[data-rep]{cursor:pointer}
+.stat[data-rep]:hover,.stat[data-rep]:focus-visible{outline:2px solid var(--red,#d62820);outline-offset:2px}
+.rtab{width:100%;border-collapse:collapse;font-size:14px}
+.rtab th,.rtab td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.rtab td.n,.rtab th.n{text-align:right;white-space:nowrap}
+.rtab tfoot td{font-weight:700;border-top:2px solid var(--line)}
+.rwrap{max-height:55vh;overflow:auto;display:grid;gap:14px}
+#printarea{display:none}
+@media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important;color:#000;background:#fff;font:12px/1.35 -apple-system,Helvetica,Arial,sans-serif}#printarea h1{font-size:20px;margin:0 0 4px}#printarea h2{font-size:15px;margin:14px 0 4px}#printarea table{width:100%;border-collapse:collapse}#printarea th,#printarea td{border-bottom:1px solid #bbb;padding:3px 4px;text-align:left;vertical-align:top}#printarea .n{text-align:right}#printarea tfoot td{font-weight:700}}
 article.card{cursor:pointer}
 #detdlg{max-width:min(720px,96vw);width:100%}
 .detw{display:grid;gap:12px;padding:18px 20px}
@@ -188,10 +197,10 @@ footer{font-size:14px;color:var(--mute);padding-top:24px}
       </div>
     </div>
     <div class="stats">
-      <div class="stat"><b id="sGuns">0</b><small>firearms</small></div>
-      <div class="stat"><b id="sRounds">0</b><small>rounds on hand</small></div>
-      <div class="stat"><b id="sWay">0</b><small>items on the way</small></div>
-      <div class="stat"><b id="sSpent">$0</b><small>spent on receipts</small></div>
+      <div class="stat" role="button" tabindex="0" data-rep="sGuns" title="Show the details"><b id="sGuns">0</b><small>firearms</small></div>
+      <div class="stat" role="button" tabindex="0" data-rep="sRounds" title="Show the details"><b id="sRounds">0</b><small>rounds on hand</small></div>
+      <div class="stat" role="button" tabindex="0" data-rep="sWay" title="Show the details"><b id="sWay">0</b><small>items on the way</small></div>
+      <div class="stat" role="button" tabindex="0" data-rep="sSpent" title="Show the details"><b id="sSpent">$0</b><small>spent on receipts</small></div>
     </div>
     <a id="lowBanner" class="lowban" href="#ammo" hidden aria-live="polite"></a>
     <nav id="tabs">
@@ -210,7 +219,7 @@ footer{font-size:14px;color:var(--mute);padding-top:24px}
     <div class="bar">
       <button id="expJson" class="ghost">Download backup</button>
       <button id="expCsv" class="ghost">Download spreadsheet (CSV)</button>
-      <button id="copyJson" class="ghost">Copy backup</button>
+      <button id="copyJson" class="ghost">Copy backup</button><button id="pdfAll" class="ghost" type="button">Save as PDF</button>
       <button id="unlink" class="ghost" hidden>Unlink this device</button>
     </div>
     <p id="inst" hidden></p>
@@ -220,6 +229,7 @@ footer{font-size:14px;color:var(--mute);padding-top:24px}
 
 <dialog id="dlg"><form id="frm" method="dialog"></form></dialog>
 <dialog id="detdlg" aria-label="Item details"><div id="detw" class="detw"></div></dialog>
+<div id="printarea" aria-hidden="true"></div>
 <dialog id="viewdlg" aria-label="Photos"><div class="vw"><div class="vimg" id="vimg"></div><p class="note" id="vcap"></p><div class="dlgacts"><button type="button" class="ghost" id="vprev">Previous</button><button type="button" class="ghost" id="vnext">Next</button><a class="ghost btnlink" id="vopen" target="_blank" rel="noopener">Open full size</a><button type="button" class="pri" id="vclose">Close</button></div></div></dialog>
 <dialog id="camdlg" aria-label="Take a photo"><div class="camw"><video id="camv" playsinline muted></video><p id="camnote" class="note" hidden>The camera isn’t available here. You can choose a photo instead.</p><div class="dlgacts"><button type="button" class="ghost" id="camx">Cancel</button><button type="button" class="ghost" id="camfile">Choose a file</button><button type="button" class="ghost" id="camrec" hidden>Record video</button><button type="button" class="pri" id="camsnap">Take photo</button></div></div></dialog>
 <div id="toast" hidden><span id="tmsg"></span><button id="tundo" type="button">Undo</button></div>
@@ -518,7 +528,7 @@ function vidThumb(f){return new Promise(res=>{try{const v=document.createElement
  v.onloadeddata=()=>{try{v.currentTime=Math.min(0.5,(v.duration||1)/2)}catch(e){done('')}};
  v.onseeked=()=>{try{const sc=Math.min(1,480/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);c.getContext('2d').drawImage(v,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',.7))}catch(e){done('')}};
  v.onerror=()=>done('');setTimeout(()=>done(''),5000);v.src=u}catch(e){res('')}})}
-const APPV='18';
+const APPV='19';
 const mb=f=>(f.size/1048576).toFixed(1)+' MB';
 // Apple photos (HEIC) are turned into JPEG so every browser can show and read them.
 const HEIC2ANY='https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
@@ -790,6 +800,50 @@ function openDetail(k,id){const o=D[S[k].col].find(x=>x.id===id);if(!o)return;
  if($('dpic'))$('dpic').onclick=()=>{$('detdlg').close();camToItem(k,id)};
  $('detdlg').showModal()}
 $('detdlg').addEventListener('click',e=>{if(e.target===$('detdlg'))$('detdlg').close()});
+// ---------- Reports: tap a tile at the top, or Save as PDF at the bottom ----------
+const cell=v=>v==null?'':String(v);
+function repData(key){const T=(h,cols,rows,foot,num)=>({h,cols,rows,foot,num:num||[]});
+ const recOf=id=>D.receipts.find(r=>r.id===id);
+ if(key==='sSpent'){const recs=[...D.receipts].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+  const tot=recs.reduce((t,r)=>t+num(r.total),0);
+  const byStore={};for(const r of recs){const s=recTitle(r);byStore[s]=(byStore[s]||0)+num(r.total)}
+  const items=[];for(const c of STORED)for(const x of D[c])if(x.receiptId){const r=recOf(x.receiptId);const amt=c==='ammo'?ammoPaid(x):num(x.price)*(num(x.qty)||1);items.push([fmtDateTxt(x.date||x.acquired||(r&&r.date)),KLAB[kOf(c,x)],itemName(c,x),c==='ammo'?num(x.boxes)||'':num(x.qty)||1,money(amt),r?recTitle(r):''])}
+  items.sort((a,b)=>String(b[0]).localeCompare(String(a[0])));
+  const bySec={};for(const c of STORED)for(const x of D[c]){const amt=c==='ammo'?ammoPaid(x):num(x.price)*(num(x.qty)||1);if(amt){const l=KLAB[kOf(c,x)];bySec[l]=(bySec[l]||0)+amt}}
+  const guns=D.firearms.map(g=>{const add=D.gear.filter(x=>x.fits===g.id&&grpOf(x)!=='range').reduce((t,x)=>t+num(x.price)*(num(x.qty)||1),0);return[gunName(g.id),money(g.price),money(add),money(num(g.price)+add)]});
+  return{title:'Spending',sub:`${recs.length} receipt${recs.length===1?'':'s'}, ${money(tot)||'$0.00'} in all`,tables:[
+   T('Receipts',['Date','Store','Order','Subtotal','Tax','Shipping','Total'],recs.map(r=>[fmtDateTxt(r.date),recTitle(r),r.orderNo||'',money(r.subtotal),money(r.tax),money(r.shipping),money(r.total)]),['','All receipts','','','','',money(tot)],[3,4,5,6]),
+   T('By store',['Store','Spent'],Object.entries(byStore).sort((a,b)=>b[1]-a[1]).map(([s,v])=>[s,money(v)]),null,[1]),
+   T('By section (item prices)',['Section','Spent'],Object.entries(bySec).sort((a,b)=>b[1]-a[1]).map(([s,v])=>[s,money(v)]),null,[1]),
+   ...(guns.length?[T('By gun',['Gun','Gun price','Scopes and accessories','Total in gun'],guns,null,[1,2,3])]:[]),
+   T('Every item from your receipts',['Date','Section','Item','Qty','Cost','Receipt'],items,null,[3,4])]}}
+ if(key==='sGuns'){const rows=D.firearms.map(g=>[gunName(g.id),[g.make,g.model].filter(Boolean).join(' '),g.kind||'',g.caliber||'',g.serial||'',num(g.rounds).toLocaleString(),money(g.price),fmtDateTxt(g.acquired),[g.location,g.spot].filter(Boolean).join(', ')]);
+  return{title:'Firearms',sub:`${rows.length} firearm${rows.length===1?'':'s'}`,tables:[T('Firearms',['Name','Make and model','Type','Caliber','Serial','Rounds fired','Price','Got','Stored'],rows,null,[5,6])]}}
+ if(key==='sRounds'){const by=calTotals();const cal=Object.values(by).map(v=>[v.label,v.have.toLocaleString(),v.way.toLocaleString(),(v.have+v.way).toLocaleString()]);
+  const am=D.ammo.map(a=>[a.caliber||'',[a.brand,a.line].filter(Boolean).join(' '),a.grain?a.grain+' gr':'',num(a.qty).toLocaleString(),a.status||'',money(ammoPaid(a)),perRound(a)?pr(perRound(a)):'',a.store||'',fmtDateTxt(a.date),[a.location,a.spot].filter(Boolean).join(', ')]);
+  return{title:'Rounds on hand',sub:`${D.ammo.filter(a=>!isWay(a)).reduce((t,a)=>t+num(a.qty),0).toLocaleString()} rounds on hand`,tables:[T('By caliber',['Caliber','On hand','On the way','Total'],cal,null,[1,2,3]),T('Every ammo entry',['Caliber','Brand and line','Grain','Rounds','Status','Paid','Per round','Store','Date','Stored'],am,null,[3,5,6])]}}
+ if(key==='sWay'){const rows=[];for(const c of ['gear','ammo','cleaning'])for(const x of D[c])if(isWay(x))rows.push([KLAB[kOf(c,x)],itemName(c,x),x.status,x.store||'',fmtDateTxt(x.date),x.receiptId?recName(x.receiptId):'']);
+  return{title:'Items on the way',sub:`${rows.length} item${rows.length===1?'':'s'} ordered or shipped`,tables:[T('On the way',['Section','Item','Status','Store','Ordered','Receipt'],rows)]}}
+ if(key==='all'){const t=[];
+  for(const[k,c]of[['firearms','firearms'],['scopes','gear'],['gear','gear'],['ammo','ammo'],['cleaning','cleaning'],['targets','gear'],['range','gear'],['receipts','receipts']]){
+   const flds=S[k].fields.filter(f=>!['photos','file','notes'].includes(f[2])&&f[0]!=='notes');const list=D[c].filter(o=>inK(k,o));if(!list.length)continue;
+   t.push(T(k==='gear'?'Accessories':k==='range'?'Shot targets':KLAB[k]?KLAB[k]+(k==='ammo'?'':'s'):'Receipts',flds.map(f=>f[1].replace(/\s*\(.*\)$/,'')),list.map(o=>flds.map(([key,,type])=>type==='date'?fmtDateTxt(o[key]):type==='firearm'?gunName(o[key]):type==='receipt'?recName(o[key]):type==='number'&&MONEYK.test(key)?money(o[key]):cell(o[key]))),null,flds.map((f,i)=>f[2]==='number'?i:-1).filter(i=>i>=0)))}
+  return{title:'Mail Call',sub:'Everything in your log',tables:t}}}
+const fmtDateTxt=s=>s?String(fmtDate(s)).replace(/<[^>]+>/g,''):'';
+function repHtml(d,print){return d.tables.map(t=>`<${print?'h2':'h3'}>${esc(t.h)}</${print?'h2':'h3'}>${t.rows.length?`<table class="rtab"><thead><tr>${t.cols.map((c,i)=>`<th${t.num.includes(i)?' class="n"':''}>${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r=>`<tr>${r.map((v,i)=>`<td${t.num.includes(i)?' class="n"':''}>${esc(cell(v))}</td>`).join('')}</tr>`).join('')}</tbody>${t.foot?`<tfoot><tr>${t.foot.map((v,i)=>`<td${t.num.includes(i)?' class="n"':''}>${esc(cell(v))}</td>`).join('')}</tr></tfoot>`:''}</table>`:'<p class="note">Nothing here yet.</p>'}`).join('')}
+function repCsv(d){const q=v=>'"'+cell(v).replace(/"/g,'""')+'"';const L=[];for(const t of d.tables){L.push(q(t.h));L.push(t.cols.map(q).join(','));for(const r of t.rows)L.push(r.map(q).join(','));if(t.foot)L.push(t.foot.map(q).join(','));L.push('')}return L.join('\r\n')}
+function repTsv(d){const L=[];for(const t of d.tables){L.push(t.h);L.push(t.cols.join('\t'));for(const r of t.rows)L.push(r.map(cell).join('\t'));if(t.foot)L.push(t.foot.map(cell).join('\t'));L.push('')}return L.join('\n')}
+function repPdf(d){$('printarea').innerHTML=`<h1>${esc(d.title)}</h1><p>${esc(d.sub||'')} · ${esc(new Date().toLocaleDateString())}</p>${repHtml(d,true)}`;
+ if($('detdlg').open)$('detdlg').close();setTimeout(()=>{try{window.print()}catch(e){toast('Printing isn’t available here. Use Download spreadsheet instead.',false,8000)}},150)}
+function openReport(key){const d=repData(key);if(!d)return;const fn=d.title.toLowerCase().replace(/\s+/g,'-');
+ $('detw').innerHTML=`<h2>${esc(d.title)}</h2><p class="note">${esc(d.sub||'')}</p><div class="rwrap">${repHtml(d)}</div><div class="dlgacts"><button type="button" class="ghost" id="rcsv">Download spreadsheet</button><button type="button" class="ghost" id="rcopy">Copy</button><button type="button" class="ghost" id="rpdf">Save as PDF</button><button type="button" class="pri" id="dclose">Close</button></div>`;
+ $('rcsv').onclick=()=>dl(`mail-call-${fn}-${today()}.csv`,repCsv(d));
+ $('rcopy').onclick=()=>navigator.clipboard.writeText(repTsv(d)).then(()=>toast('Copied. Paste it into a spreadsheet or note.'),()=>toast('Copy didn’t work here'));
+ $('rpdf').onclick=()=>repPdf(d);$('dclose').onclick=()=>$('detdlg').close();
+ $('detdlg').showModal()}
+document.querySelector('.stats').addEventListener('click',e=>{const t=e.target.closest('[data-rep]');if(t)openReport(t.dataset.rep)});
+document.querySelector('.stats').addEventListener('keydown',e=>{const t=e.target.closest('[data-rep]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openReport(t.dataset.rep)}});
+$('pdfAll').onclick=()=>repPdf(repData('all'));
 function closeDlg(){dlgState=null;if($('dlg').open)$('dlg').close()}
 $('dlg').addEventListener('close',()=>{dlgState=null;render()});
 
