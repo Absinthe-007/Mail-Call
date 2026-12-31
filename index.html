@@ -506,7 +506,11 @@ async function upMedia(k,o,f){
  const t=await vidThumb(f);const e={d:r.id,v:1};if(!r.drive)e.b=1;if(/^data:image\/jpeg;base64,/.test(t))e.t=t;return e}
 const nameFor=(k,o,f)=>{if(k!=='range')return f;const v=/^video\//.test(f.type),n=((v?'Range video ':'Range target ')+(o.date||today())+' '+(gunName(o.fits)||'')).trim().replace(/[\/\\:*?"<>|]/g,'-')+(v?(/webm/.test(f.type)?'.webm':/quicktime/.test(f.type)?'.mov':'.mp4'):'.jpg');try{return new File([f],n,{type:f.type||'image/jpeg'})}catch(e){return f}};
 const camIn=document.createElement('input');camIn.type='file';camIn.accept='image/*';camIn.setAttribute('capture','environment');camIn.hidden=true;document.body.appendChild(camIn);
-function pickCam(vid){return new Promise(res=>{camIn.accept=vid?'image/*,video/*,.heic,.heif':'image/*,.heic,.heif';camIn.value='';camIn.onchange=()=>res(camIn.files[0]||null);addEventListener('focus',()=>setTimeout(()=>{if(!camIn.files.length)res(null)},1500),{once:true});camIn.click()})}
+function pickCam(vid){return new Promise(res=>{camIn.accept=vid?'image/*,video/*,.heic,.heif':'image/*,.heic,.heif';camIn.value='';let done=false;const fin=v=>{if(done)return;done=true;res(v)};
+ // Photos from the Mac Photos library can take a few seconds to arrive, so wait for the file itself (or a real Cancel) instead of guessing.
+ camIn.onchange=()=>fin(camIn.files[0]||null);camIn.oncancel=()=>fin(null);
+ addEventListener('focus',()=>{setTimeout(()=>{if(!done&&!camIn.files.length)toast('Waiting for your photo…')},1200)},{once:true});
+ camIn.click()})}
 function cam(vid){
  // Phones and tablets open the camera app; computers use the webcam, with "Choose a photo" for a file instead.
  if(matchMedia('(pointer:coarse)').matches||!navigator.mediaDevices?.getUserMedia)return pickCam(vid);
@@ -530,13 +534,13 @@ function cam(vid){
  })}
 async function camToItem(k,id){
  if(!assets){toast('Photos can’t be added in this view');return}
- const f=await cam(k!=='receipts');if(!f)return;
+ let f=await cam(k!=='receipts');if(!f)return;
  const cur=D[S[k].col].find(x=>x.id===id);if(!cur)return;
- toast(/^video\//.test(f.type)?'Uploading video…':'Saving photo…');
+ toast(/^video\//.test(f.type)?'Uploading video…':'Saving photo…',false,0);
  try{
   if(k==='receipts'){f=await fixMedia(f);const r=await assets.upload(f,'receipt');await save(k,id,{file:r.id,fileDrive:r.drive?true:null,fileName:f.name||'receipt.jpg'},'Receipt photo saved')}
   else{const e=await upMedia(k,cur,f);await save(k,id,{photos:[...pics(D[S[k].col].find(x=>x.id===id)||cur),e]},isVid(e)?'Video saved':'Photo saved')}
- }catch(e){toast('That photo didn’t save: '+(e?.message||'try again'))}}
+ }catch(e){toast('That photo didn’t save: '+(e?.message||'try again'),false,12000)}}
 $('frm').addEventListener('click',e=>{const b=e.target.closest('[data-camf]');if(!b)return;const key=b.dataset.camf;
  cam(!!b.dataset.vid).then(f=>{if(!f)return;(camShots[key]=camShots[key]||[]).push(f);const pv=$('f_'+key+'_cam');if(pv){if(/^video\//.test(f.type)){const sp=document.createElement('span');sp.className='note';sp.textContent='New video ('+(f.size/1048576).toFixed(1)+' MB)';pv.appendChild(sp)}else{const i=document.createElement('img');i.alt='New photo';i.src=URL.createObjectURL(f);pv.appendChild(i)}}})});
 // ---------- Scan a receipt: reads it on this device, fills in every detail, suggests where each item goes, and you check it before saving ----------
@@ -724,7 +728,7 @@ async function del(k,id){
  try{await db.collection(S[k].col).doc(id).delete();lastDel={k,id,body};toast('Deleted',true)}catch(e){toast('That didn’t delete. Try again.')}
 }
 let tt;
-function toast(m,undo){$('tmsg').textContent=m;$('tundo').hidden=!undo;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,undo?8000:3000)}
+function toast(m,undo,ms){$('tmsg').textContent=m;$('tundo').hidden=!undo;$('toast').hidden=false;clearTimeout(tt);if(ms!==0)tt=setTimeout(()=>$('toast').hidden=true,ms||(undo?8000:3000))}
 $('tundo').onclick=async()=>{if(!lastDel)return;const{k,id,body}=lastDel;lastDel=null;$('toast').hidden=true;try{await db.collection(S[k].col).doc(id).set(body);toast('Restored')}catch(e){toast('Couldn’t restore it')}};
 
 function backup(){return JSON.stringify({app:'mail-call',exported:new Date().toISOString(),...D,alerts:alertCfg},null,2)}
