@@ -19,6 +19,9 @@
 [hidden]{display:none!important}
 .scanl{display:grid;grid-template-columns:auto minmax(0,1fr) 8.5em 4em 6.5em 6.5em;gap:6px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
 .scanl .lt{text-align:end;font-weight:600}
+.scpic{grid-column:2/-1;display:flex;gap:8px;align-items:center}
+.scpic img{width:56px;height:56px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.scpic select{max-width:12em}
 .scanl textarea{min-height:44px;padding:4px 8px;resize:vertical}
 .scanl input,.scanl select{min-height:38px;padding:4px 8px}
 .scanl input[type=checkbox]{width:22px;height:22px;min-height:0}
@@ -540,14 +543,19 @@ $('frm').addEventListener('click',e=>{const b=e.target.closest('[data-camf]');if
 const loadJs=src=>new Promise((ok,no)=>{if(document.querySelector(`script[data-src="${src}"]`)){ok();return}const el=document.createElement('script');el.src=src;el.dataset.src=src;el.onload=ok;el.onerror=()=>no(new Error('the receipt reader couldn’t load'));document.head.appendChild(el)});
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 async function pdfRead(f){await loadJs(PDFJS);const P=window.pdfjsLib;P.GlobalWorkerOptions.workerSrc=PDFJS.replace('pdf.min.js','pdf.worker.min.js');
- const doc=await P.getDocument({data:await f.arrayBuffer()}).promise,rows=[];
- for(let n=1;n<=Math.min(doc.numPages,8);n++){const tc=await(await doc.getPage(n)).getTextContent(),pr=[];
-  for(const it of tc.items){if(!it.str||!it.str.trim())continue;const y=it.transform[5],x=it.transform[4];let r=pr.find(r=>Math.abs(r.y-y)<=3);if(!r){r={y,parts:[]};pr.push(r)}r.parts.push({x,t:it.str.trim()})}
-  pr.sort((a,b)=>b.y-a.y);for(const r of pr){r.parts.sort((a,b)=>a.x-b.x);rows.push(r)}}
- return{text:rows.map(r=>r.parts.map(p=>p.t).join(' ')).join('\n'),rows}}
+ const doc=await P.getDocument({data:await f.arrayBuffer()}).promise,rows=[],boxes=[];
+ for(let n=1;n<=Math.min(doc.numPages,8);n++){const page=await doc.getPage(n),tc=await page.getTextContent(),pr=[];
+  for(const it of tc.items){if(!it.str||!it.str.trim())continue;const y=it.transform[5],x=it.transform[4];let r=pr.find(r=>Math.abs(r.y-y)<=3);if(!r){r={y,page:n,parts:[]};pr.push(r)}r.parts.push({x,t:it.str.trim()})}
+  pr.sort((a,b)=>b.y-a.y);for(const r of pr){r.parts.sort((a,b)=>a.x-b.x);rows.push(r)}
+  let bx=[];try{bx=await pdfPicBoxes(page,P.OPS)}catch(e){}
+  if(bx.length&&boxes.length<40){try{const vp=page.getViewport({scale:3}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+   for(const b of bx.slice(0,40-boxes.length)){const[x1,y1,x2,y2]=vp.convertToViewportRectangle([b.x,b.y,b.x+b.w,b.y+b.h]);const L=Math.min(x1,x2),T=Math.min(y1,y2),W=Math.abs(x2-x1),H=Math.abs(y2-y1);
+    const k=document.createElement('canvas');k.width=Math.round(W);k.height=Math.round(H);k.getContext('2d').drawImage(c,L,T,W,H,0,0,k.width,k.height);
+    const blob=await new Promise(r=>k.toBlob(r,'image/jpeg',.9));if(blob)boxes.push({...b,page:n,i:boxes.length,blob,url:URL.createObjectURL(blob)})}}catch(e){}}}
+ return{text:rows.map(r=>r.parts.map(p=>p.t).join(' ')).join('\n'),rows,boxes}}
 async function imgText(f,prog){await loadJs(TESS);const r=await window.Tesseract.recognize(await shrink(f,2400,.92),'eng',{logger:m=>{if(m.status==='recognizing text'&&prog)prog(Math.round(m.progress*100))}});return r.data.text}
 async function readReceipt(f,msg){const pdf=/pdf/i.test(f.type)||/\.pdf$/i.test(f.name||'');
- try{if(pdf){const{text,rows}=await pdfRead(f);return{r:parseReceipt(text,rows),ok:!!text.trim()}}
+ try{if(pdf){const{text,rows,boxes}=await pdfRead(f);const r=matchPics(parseReceipt(text,rows),rows,boxes);r.pics=boxes;return{r,ok:!!text.trim()}}
   const t=await imgText(f,n=>msg&&msg(`Reading your receipt… ${n}%`));return{r:parseReceipt(t),ok:!!t.trim()}}
  catch(e){return{r:parseReceipt(''),ok:false}}}
 const STORES=[['Palmetto State Armory',/palmetto\s*state|palmettostatearmory/i],['EuroOptic',/euro\s*optic/i],['Longshot Target Cameras',/longshot/i],['The Home Depot',/home\s*depot/i],['Amazon',/amazon/i],['Brownells',/brownells/i],['MidwayUSA',/midway\s*usa/i],["Cabela's",/cabela/i],['Bass Pro Shops',/bass\s*pro/i],['OpticsPlanet',/optics\s*planet/i],['Primary Arms',/primary\s*arms/i],["Sportsman's Warehouse",/sportsman'?s\s*warehouse/i],['Academy Sports',/academy\s*sports/i],['Walmart',/walmart/i],["Lowe's",/lowe'?s\b/i],['Lucky Gunner',/lucky\s*gunner/i],['Natchez',/natchez/i],['Scheels',/scheels/i],['Rural King',/rural\s*king/i],['Tractor Supply',/tractor\s*supply/i],['GunBroker',/gunbroker/i],['Grab A Gun',/grab\s*a\s*gun/i],['Sig Sauer',/sig\s*sauer|sigsauer\.com/i],['Vortex Optics',/vortex\s*optics/i],['Holosun',/holosun/i],['Aero Precision',/aero\s*precision/i],['AEROSHOT',/aeroshot/i],['MODOUT',/modout/i],['Ammo To Go',/ammo\s*to\s*go/i],['Target',/\btarget\.com\b|target\s*corporation/i],['Optics Warehouse',/optics\s*warehouse/i],["Dick's Sporting Goods",/dick'?s\s*sporting/i],['Bereli',/bereli/i],['Ammoman',/ammoman/i],['Gritr',/gritr/i]];
@@ -594,14 +602,14 @@ function parseReceipt(text,rows){
   const it={name,qty,price:price==null?null:Math.round(price*100)/100,total:total==null?null:Math.round(total*100)/100,k:'gear',on:true};R.items.push(it);return it};
  // Table receipts: use the column header (Item / SKU / Price / Qty / Total)
  if(rows&&rows.length){let cols=null,cur=null,used=false;
-  for(const r of rows){const txt=r.parts.map(p=>p.t).join(' ');
+  for(let ri=0;ri<rows.length;ri++){const r=rows[ri],txt=r.parts.map(p=>p.t).join(' ');
    const h=/\b(product|item|description|name)\b/i.test(txt)&&/\b(price|qty|quantity|amount|subtotal|total)\b/i.test(txt)&&r.parts.length>=3&&!amts(txt).length;
    if(h){cols=r.parts.map(p=>{const t=p.t.toLowerCase();return{x:p.x,c:/product|item|description|name/.test(t)?'name':/sku|part|model|upc|item\s*#/.test(t)?'sku':/qty|quantity/.test(t)?'qty':/price|each|unit|rate/.test(t)?'price':/total|amount|ext/.test(t)?'total':'other'}});cur=null;continue}
    if(!cols)continue;
    if(SUMRX.test(txt)&&amts(txt).length||/order information|billing|payment method|shipping address/i.test(txt)){cols=null;cur=null;continue}
    const v={};for(const p of r.parts){let b=cols[0],bd=Infinity;for(const c of cols){const d=Math.abs(c.x-p.x);if(d<bd){bd=d;b=c}}(v[b.c]=v[b.c]||[]).push(p.t)}
    const g=k=>(v[k]||[]).join(' ').trim(),pm=amts(g('price')),tm=amts(g('total'));
-   if(pm.length||tm.length){const q=(g('qty').match(/\d+/)||[])[0];cur=push(g('name'),q?parseInt(q):1,pm.length?pm[0]:null,tm.length?tm.at(-1):null);used=true}
+   if(pm.length||tm.length){const q=(g('qty').match(/\d+/)||[])[0];cur=push(g('name'),q?parseInt(q):1,pm.length?pm[0]:null,tm.length?tm.at(-1):null);if(cur)cur.row=ri;used=true}
    else if(cur&&g('name')&&!META.test(g('name')))cur.name=(cur.name+' '+g('name')).replace(/\s+/g,' ').trim()}
   if(used){for(const it of R.items)it.k=guessK(it.name);return R}}
  // Line-by-line receipts
@@ -615,13 +623,33 @@ function parseReceipt(text,rows){
   else{const nx=lines[i+1]||'',nq=!amts(nx).length&&nx.match(/\b(?:qty|quantity)\s*[:.]?\s*(\d{1,3})\b/i);if(nq)qty=parseInt(nq[1]);
    else{const t=name.match(/\s(\d{1,3})$/);if(t&&m.length>=2&&Math.abs(m[0]*parseInt(t[1])-m.at(-1))<0.02){qty=parseInt(t[1]);name=name.slice(0,-t[0].length).trim()}}}
   if(!/[a-z]{3}/i.test(name)&&i>0&&!amts(lines[i-1]).length&&!SKIP.test(lines[i-1])){name=lines[i-1];if(cur&&cur.name.endsWith(' '+name)){cur.name=cur.name.slice(0,-name.length-1)}}
-  cur=push(name,qty,m.length>=2?m[0]:null,m.at(-1))}
+  cur=push(name,qty,m.length>=2?m[0]:null,m.at(-1));if(cur&&rows&&rows.length===lines.length)cur.row=i}
  for(const it of R.items)it.k=guessK(it.name);
  return R;
  function amtsNext(i){const n=lines[i+1]||'';return amts(n).length&&!/[a-z]{3}/i.test(n.replace(AMT,''))}}
+// Product pictures on a PDF invoice: find where each picture sits, then match it to the item on the same line.
+async function pdfPicBoxes(page,OPS){
+ const ops=await page.getOperatorList(),vp=page.getViewport({scale:1}),pw=vp.viewBox[2]-vp.viewBox[0],out=[];
+ let m=[1,0,0,1,0,0];const st=[];const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
+ for(let i=0;i<ops.fnArray.length;i++){const fn=ops.fnArray[i],a=ops.argsArray[i];
+  if(fn===OPS.save)st.push(m.slice());else if(fn===OPS.restore)m=st.pop()||m;else if(fn===OPS.transform)m=mul(m,a);
+  else if(fn===OPS.paintImageXObject||fn===OPS.paintInlineImageXObject||fn===OPS.paintJpegXObject){
+   const w=Math.hypot(m[0],m[1]),h=Math.hypot(m[2],m[3]),x=Math.min(m[4],m[4]+m[0]+m[2]),y=Math.min(m[5],m[5]+m[1]+m[3]),r=w/Math.max(h,1);
+   if(w>=24&&h>=24&&w<pw*0.45&&r>0.4&&r<2.5)out.push({x,y,w,h})}}
+ return out}
+function matchPics(R,rows,boxes){
+ // boxes: [{page,x,y,w,h,i}]; items carry .row (index into rows); rows carry .page and .y
+ const used=new Set();
+ for(const b of boxes){const cy=b.y+b.h/2;let best=null,bd=Infinity;
+  for(const it of R.items){if(it.pic!=null||it.row==null)continue;const r=rows[it.row];if(!r||r.page!==b.page)continue;
+   const d=Math.abs(r.y-cy);if(d<bd&&d<=Math.max(b.h,36)){bd=d;best=it}}
+  if(best&&!used.has(b.i)){best.pic=b.i;used.add(b.i)}}
+ return R}
 const SECTS=[['firearms','Firearm'],['scopes','Scope'],['gear','Accessory'],['ammo','Ammo'],['cleaning','Cleaning'],['targets','Target'],['','Skip it']];
 const lineTot=x=>x.price!=null&&x.price!==''?Math.round(num(x.price)*(num(x.qty)||1)*100)/100:null;
-function scanLine(x,i){return `<div class="scanl" data-sl="${i}"><input type="checkbox" aria-label="Save this item" data-f="on"${x.on?' checked':''}><textarea rows="2" aria-label="Item" data-f="name">${esc(x.name)}</textarea><select aria-label="Where it goes" data-f="k">${opts(SECTS,x.k)}</select><input class="q" aria-label="Quantity" type="number" min="1" data-f="qty" value="${x.qty}"><input class="pr" aria-label="Price each" type="number" step="any" inputmode="decimal" data-f="price" value="${x.price??''}" placeholder="Each"><span class="lt" data-lt>${money(lineTot(x))}</span></div>`}
+let scanPics=[];
+function scanLine(x,i){const pc=scanPics.length?`<label class="scpic"><img alt="" data-pv src="${x.pic!=null&&scanPics[x.pic]?esc(scanPics[x.pic].url):''}"${x.pic!=null&&scanPics[x.pic]?'':' hidden'}><select aria-label="Picture for this item" data-f="pic"><option value="">No picture</option>${scanPics.map((b,j)=>`<option value="${j}"${x.pic===j?' selected':''}>Picture ${j+1}</option>`).join('')}</select></label>`:'';
+ return `<div class="scanl" data-sl="${i}"><input type="checkbox" aria-label="Save this item" data-f="on"${x.on?' checked':''}><textarea rows="2" aria-label="Item" data-f="name">${esc(x.name)}</textarea><select aria-label="Where it goes" data-f="k">${opts(SECTS,x.k)}</select><input class="q" aria-label="Quantity" type="number" min="1" data-f="qty" value="${x.qty}"><input class="pr" aria-label="Price each" type="number" step="any" inputmode="decimal" data-f="price" value="${x.price??''}" placeholder="Each"><span class="lt" data-lt>${money(lineTot(x))}</span>${pc}</div>`}
 const recFileName=(store,date,order,f)=>{const ext=(String(f&&f.name||'').match(/\.(pdf|jpe?g|png|heic|webp)$/i)||[,/pdf/i.test(f&&f.type||'')?'pdf':'jpg'])[1].toLowerCase();return [store||'Receipt',order?'order '+order:''].filter(Boolean).join(' ').replace(/[\/\\:*?"<>|#]/g,'-').slice(0,80)+'.'+ext};
 function openScan(){
  if(!assets||!db){toast('Connect your log first to add receipts');return}
@@ -645,18 +673,19 @@ async function rereadReceipt(id){
   dlgState={mode:'scan'};scanReview(f,r,!ok,rc);if(!$('dlg').open)$('dlg').showModal();$('toast').hidden=true}
  catch(e){toast('Couldn’t read it: '+(e?.message||'try again'))}}
 function scanReview(f,r,failed,rc){
- const n=v=>v==null?'':v;
- $('frm').innerHTML=`<h2>Check your receipt</h2><p class="note">${failed?'Mail Call couldn’t read the text on this receipt, so fill in what you want to keep. The receipt is still saved.':`Mail Call found ${r.items.length} item${r.items.length===1?'':'s'}. Fix anything it got wrong, untick anything you don't want, then save.`}</p>
+ const n=v=>v==null?'':v;scanPics=r.pics||[];
+ $('frm').innerHTML=`<h2>Check your receipt</h2>${scanPics.length?`<p class="note">Found ${scanPics.length} product picture${scanPics.length>1?'s':''} on this receipt and matched ${r.items.filter(x=>x.pic!=null).length} to items. Change any match with the picture menu on each line.</p><div class="pics">${scanPics.map((b,j)=>`<a href="${esc(b.url)}" target="_blank" rel="noopener" title="Picture ${j+1}"><img alt="Picture ${j+1}" src="${esc(b.url)}"></a>`).join('')}</div>`:''}<p class="note">${failed?'Mail Call couldn’t read the text on this receipt, so fill in what you want to keep. The receipt is still saved.':`Mail Call found ${r.items.length} item${r.items.length===1?'':'s'}. Fix anything it got wrong, untick anything you don't want, then save.`}</p>
  <div class="grid2"><label><span>Store</span><input id="sc_store" value="${esc(r.store)}"></label><label><span>Order date</span><input id="sc_date" type="date" value="${esc(r.date||today())}"></label><label><span>Order number</span><input id="sc_order" value="${esc(r.orderNo)}"></label><label><span>Subtotal</span><input id="sc_sub" type="number" step="any" inputmode="decimal" value="${n(r.subtotal)}"></label><label><span>Discount</span><input id="sc_disc" type="number" step="any" inputmode="decimal" value="${n(r.discount)}"></label><label><span>Shipping</span><input id="sc_ship" type="number" step="any" inputmode="decimal" value="${n(r.shipping)}"></label><label><span>Tax</span><input id="sc_tax" type="number" step="any" inputmode="decimal" value="${n(r.tax)}"></label><label><span>Total</span><input id="sc_total" type="number" step="any" inputmode="decimal" value="${n(r.total)}"></label></div>
  <div class="scanl scanh"><span></span><span>Item</span><span>Goes in</span><span class="q">Qty</span><span class="pr">Each</span><span class="lt">Line total</span></div><div id="sc_lines">${(r.items.length?r.items:[{name:'',qty:1,price:null,k:'gear',on:true}]).map(scanLine).join('')}</div><button type="button" class="ghost camb" id="sc_add">Add a line</button>
  <p class="note" id="sc_sum"></p><p id="ferr" class="note"></p><div class="dlgacts"><button type="button" class="ghost" id="fcancel">Cancel</button><button type="submit" class="pri" id="fsave">Save receipt and items</button></div>`;
  const sum=()=>{let t=0;for(const el of $('frm').querySelectorAll('[data-sl]')){const g=k=>el.querySelector(`[data-f="${k}"]`);const lt=lineTot({price:g('price').value,qty:g('qty').value});el.querySelector('[data-lt]').textContent=money(lt);if(g('on').checked&&lt)t+=lt}$('sc_sum').textContent=t?`Items you're saving add up to ${money(t)}.`:''};
+ $('sc_lines').addEventListener('change',e=>{const t=e.target;if(t.dataset.f==='pic'){const im=t.closest('.scanl').querySelector('[data-pv]');const b=scanPics[t.value];im.hidden=!b;if(b)im.src=b.url}});
  $('sc_lines').addEventListener('input',sum);$('sc_lines').addEventListener('change',sum);sum();
  $('fcancel').onclick=closeDlg;
  $('sc_add').onclick=()=>{$('sc_lines').insertAdjacentHTML('beforeend',scanLine({name:'',qty:1,price:null,k:'gear',on:true},Date.now()))};
  $('frm').onsubmit=async ev=>{ev.preventDefault();$('fsave').disabled=true;$('ferr').textContent='';
   try{
-   const it=[...$('frm').querySelectorAll('[data-sl]')].map(el=>{const g=k=>el.querySelector(`[data-f="${k}"]`);return{on:g('on').checked,name:g('name').value.replace(/\s+/g,' ').trim(),k:g('k').value,qty:Math.max(1,Math.round(num(g('qty').value)||1)),price:g('price').value===''?null:num(g('price').value)}}).filter(x=>x.on&&x.name);
+   const it=[...$('frm').querySelectorAll('[data-sl]')].map(el=>{const g=k=>el.querySelector(`[data-f="${k}"]`);return{on:g('on').checked,pic:g('pic')&&g('pic').value!==''?scanPics[+g('pic').value]:null,name:g('name').value.replace(/\s+/g,' ').trim(),k:g('k').value,qty:Math.max(1,Math.round(num(g('qty').value)||1)),price:g('price').value===''?null:num(g('price').value)}}).filter(x=>x.on&&x.name);
    const store=$('sc_store').value.trim(),date=$('sc_date').value,orderNo=$('sc_order').value.trim(),now=Date.now(),v=id=>$(id).value===''?null:num($(id).value);
    const clean=o=>{for(const x in o)if(o[x]===null||o[x]===''||o[x]===undefined)delete o[x];return o};
    let fileId=rc&&rc.file,fileDrive=rc&&rc.fileDrive,fileName=recFileName(store,date,orderNo,f);
@@ -674,6 +703,7 @@ function scanReview(f,r,failed,rc){
      b={caliber:cal,line:x.name,boxes:x.qty,costBox:x.price,paid:lineTot(x),bought:rounds,qty:rounds,store,date,status:'Received'}}
     else b={name:x.name,price:x.price,qty:x.qty>1?x.qty:null,store,date,status:'Received'};
     b.receiptId=rid;b.created=now;b.updated=now;if(S[x.k].grp)b.grp=S[x.k].grp;
+    if(x.pic&&x.pic.blob){try{$('ferr').textContent=`Saving the picture for item ${saved+1}…`;b.photos=[await upMedia(x.k,b,new File([x.pic.blob],x.name.replace(/[\/\\:*?"<>|#]/g,'-').slice(0,60)+'.jpg',{type:'image/jpeg'}))]}catch(e){}}
     await db.collection(S[x.k].col).doc(uid()).set(clean(b));saved++}
    toast(`${store||'Receipt'} saved with ${saved} item${saved===1?'':'s'}`);closeDlg();
   }catch(err){$('ferr').textContent='That didn’t save: '+(err?.message||'try again');$('fsave').disabled=false}};
