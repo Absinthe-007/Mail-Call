@@ -17,6 +17,19 @@
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 [hidden]{display:none!important}
+article.card{cursor:pointer}
+#detdlg{max-width:min(720px,96vw);width:100%}
+.detw{display:grid;gap:12px}
+.detw h2{margin:0}
+.dgrid{display:grid;grid-template-columns:minmax(8em,auto) 1fr;gap:6px 14px;font-size:15px}
+.dgrid dt{color:var(--mute)}
+.dgrid dd{margin:0;word-break:break-word}
+.dsec{border-top:1px solid var(--line);padding-top:10px}
+.dsec h3{font-size:16px;margin:0 0 6px}
+.dlist{display:grid;gap:4px;font-size:15px}
+.dlist .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.dpics{display:flex;flex-wrap:wrap;gap:8px}
+.dpics button{width:84px;height:84px}
 .ver{white-space:nowrap;opacity:.85;margin-left:6px}
 .linkbtn{background:none;border:0;padding:0 0 0 8px;min-height:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}
 .ch{display:flex;gap:12px;align-items:center}
@@ -205,6 +218,7 @@ footer{font-size:14px;color:var(--mute);padding-top:24px}
 </main>
 
 <dialog id="dlg"><form id="frm" method="dialog"></form></dialog>
+<dialog id="detdlg" aria-label="Item details"><div id="detw" class="detw"></div></dialog>
 <dialog id="viewdlg" aria-label="Photos"><div class="vw"><div class="vimg" id="vimg"></div><p class="note" id="vcap"></p><div class="dlgacts"><button type="button" class="ghost" id="vprev">Previous</button><button type="button" class="ghost" id="vnext">Next</button><a class="ghost btnlink" id="vopen" target="_blank" rel="noopener">Open full size</a><button type="button" class="pri" id="vclose">Close</button></div></div></dialog>
 <dialog id="camdlg" aria-label="Take a photo"><div class="camw"><video id="camv" playsinline muted></video><p id="camnote" class="note" hidden>The camera isn’t available here. You can choose a photo instead.</p><div class="dlgacts"><button type="button" class="ghost" id="camx">Cancel</button><button type="button" class="ghost" id="camfile">Choose a file</button><button type="button" class="ghost" id="camrec" hidden>Record video</button><button type="button" class="pri" id="camsnap">Take photo</button></div></div></dialog>
 <div id="toast" hidden><span id="tmsg"></span><button id="tundo" type="button">Undo</button></div>
@@ -399,11 +413,12 @@ function card(k,o){
   meta=[o.orderNo?`<span>Order <b>#${esc(o.orderNo)}</b></span>`:'',o.date?`<span>${fmtDate(o.date)}</span>`:'',o.subtotal?`<span>Subtotal ${money(o.subtotal)}</span>`:'',o.discount?`<span>Discount ${money(o.discount)}</span>`:'',o.shipping?`<span>Shipping ${money(o.shipping)}</span>`:'',o.tax?`<span>Tax ${money(o.tax)}</span>`:'',o.total?`<span>Total <b>${money(o.total)}</b></span>`:'',o.file&&fileLink(o.file,o.fileName,'Open receipt',o.fileDrive)?`<span>${fileLink(o.file,o.fileName,'Open receipt',o.fileDrive)}</span>`:o.driveUrl?'':'<span>No file attached</span>',o.driveUrl&&/^https:\/\//.test(o.driveUrl)?`<span><a href="${esc(o.driveUrl)}" target="_blank" rel="noopener">Copy in Drive</a></span>`:''];
   const it=String(o.items||'').split('\n').filter(Boolean);if(it.length)extra=`<ul class="items">${it.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
  }
- return `<article class="card"><div><div class="ch">${thumbBtn(k,o)}<h3>${esc(title)}</h3></div><div class="meta">${meta.filter(Boolean).join('')}</div>${extra||(k==='ammo'||k==='cleaning'?picStrip(o):'')}${o.notes?`<div class="meta">${esc(o.notes)}</div>`:''}</div><div class="acts">${acts}</div></article>`;
+ return `<article class="card" data-ck="${esc(k)}" data-cid="${esc(o.id)}" title="Show all details"><div><div class="ch">${thumbBtn(k,o)}<h3>${esc(title)}</h3></div><div class="meta">${meta.filter(Boolean).join('')}</div>${extra||(k==='ammo'||k==='cleaning'?picStrip(o):'')}${o.notes?`<div class="meta">${esc(o.notes)}</div>`:''}</div><div class="acts">${acts}</div></article>`;
 }
 
 $('view').addEventListener('click',e=>{
- const b=e.target.closest('button');if(!b)return;
+ const b=e.target.closest('button');
+ if(!b){if(e.target.closest('a,input,select,textarea,summary,details,label'))return;const c=e.target.closest('article.card');if(c&&c.dataset.ck)openDetail(c.dataset.ck,c.dataset.cid);return}
  if(b.dataset.edit)openForm(b.dataset.k||TABS[tab],b.dataset.edit);
  if(b.dataset.shots)openShots(b.dataset.shots);
  if(b.dataset.view)openView(b.dataset.view,b.dataset.vk);
@@ -502,7 +517,7 @@ function vidThumb(f){return new Promise(res=>{try{const v=document.createElement
  v.onloadeddata=()=>{try{v.currentTime=Math.min(0.5,(v.duration||1)/2)}catch(e){done('')}};
  v.onseeked=()=>{try{const sc=Math.min(1,480/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);c.getContext('2d').drawImage(v,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',.7))}catch(e){done('')}};
  v.onerror=()=>done('');setTimeout(()=>done(''),5000);v.src=u}catch(e){res('')}})}
-const APPV='17';
+const APPV='18';
 const mb=f=>(f.size/1048576).toFixed(1)+' MB';
 // Apple photos (HEIC) are turned into JPEG so every browser can show and read them.
 const HEIC2ANY='https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
@@ -749,6 +764,31 @@ $('appver').textContent=APPV;
 if(WEB){$('updnow').hidden=false;$('updnow').onclick=async()=>{toast('Getting the newest version…',false,0);
  try{const rs=await navigator.serviceWorker?.getRegistrations?.()||[];for(const r of rs)await r.unregister();if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}
  location.replace(location.pathname+'?v='+Date.now())}}
+const MONEYK=/^(price|costBox|paid|subtotal|discount|shipping|tax|total)$/;
+function fmtVal(k,key,type,v,o){if(v==null||v==='')return'';
+ if(type==='date')return fmtDate(v);if(type==='firearm')return esc(gunName(v));if(type==='receipt')return esc(recName(v))+recLink(v);
+ if(type==='number')return MONEYK.test(key)?money(v):num(v).toLocaleString();if(type==='file')return fileLink(v,o.fileName,o.fileName||'Open file',o.fileDrive)||esc(o.fileName||'File');
+ return esc(v).replace(/\n/g,'<br>')}
+function openDetail(k,id){const o=D[S[k].col].find(x=>x.id===id);if(!o)return;
+ const rows=[];for(const[key,lab,type]of S[k].fields){if(type==='photos'||key==='notes'||key==='items')continue;const v=fmtVal(k,key,type,o[key],o);if(v)rows.push(`<dt>${esc(lab)}</dt><dd>${v}</dd>`)}
+ let extra='';
+ if(k==='ammo'){const pr1=perRound(o);if(ammoPaid(o))rows.push(`<dt>Total paid</dt><dd>${money(ammoPaid(o))}</dd>`);if(pr1)rows.push(`<dt>Per round</dt><dd>${pr(pr1)}</dd>`)}
+ if(k==='firearms'){const on=g=>D.gear.filter(x=>x.fits===o.id&&grpOf(x)===g),tot=l=>l.reduce((t,x)=>t+num(x.price)*(num(x.qty)||1),0),sc=on('scope'),ac=on('acc');
+  const lst=(l,h)=>l.length?`<div class="dsec"><h3>${h} (${l.length}) · ${money(tot(l))||'$0.00'}</h3><div class="dlist">${l.map(x=>`<div class="r"><span>${esc(x.name||'')}${num(x.qty)>1?' × '+num(x.qty):''}${x.serial?' · SN '+esc(x.serial):''}</span><span>${money(num(x.price)*(num(x.qty)||1))}</span></div>`).join('')}</div></div>`:'';
+  extra+=lst(sc,'Scopes')+lst(ac,'Accessories')+`<div class="dsec dlist"><div class="r"><b>Total in this gun</b><b>${money(num(o.price)+tot(sc)+tot(ac))||'$0.00'}</b></div></div>`}
+ if(k==='receipts'){const it=String(o.items||'').split('\n').filter(Boolean);if(it.length)extra+=`<div class="dsec"><h3>Items on this receipt</h3><div class="dlist">${it.map(x=>`<div>${esc(x)}</div>`).join('')}</div></div>`;
+  const linked=[];for(const c of STORED)for(const x of D[c])if(x.receiptId===o.id)linked.push(KLAB[kOf(c,x)]+': '+itemName(c,x));
+  if(linked.length)extra+=`<div class="dsec"><h3>Filed in Mail Call (${linked.length})</h3><div class="dlist">${linked.map(x=>`<div>${esc(x)}</div>`).join('')}</div></div>`}
+ const P=pics(o);
+ const ph=P.length?`<div class="dsec"><h3>Photos and videos (${P.length})</h3><div class="dpics">${P.map((p,i)=>{const s=picSrc(p)||(!isVid(p)?bigSrc(p):'');return `<button type="button" class="cthumb" data-dview="${i}" aria-label="Open ${isVid(p)?'video':'photo'} ${i+1}">${s?`<img alt="" src="${esc(s)}">`:`<span>${isVid(p)?'Video':'Photo'}</span>`}${isVid(p)?'<i class="play">▶</i>':''}</button>`}).join('')}</div></div>`:'';
+ const canPic=assets&&(S[k].fields.some(f=>f[2]==='photos')||(k==='receipts'&&!o.file));
+ $('detw').innerHTML=`<h2>${esc(k==='receipts'?recTitle(o):itemName(k,o)||KLAB[k])}</h2><p class="note">${esc(KLAB[k]||'Receipt')}${o.status?' · '+esc(o.status):''}</p>${ph}${rows.length?`<dl class="dgrid">${rows.join('')}</dl>`:''}${extra}${o.notes?`<div class="dsec"><h3>Notes</h3><div>${esc(o.notes).replace(/\n/g,'<br>')}</div></div>`:''}<div class="dlgacts">${canPic?`<button type="button" class="ghost" id="dpic">${k==='receipts'?'Photo of receipt':'Photo or video'}</button>`:''}<button type="button" class="ghost" id="dedit">Edit</button><button type="button" class="pri" id="dclose">Close</button></div>`;
+ $('detw').querySelectorAll('[data-dview]').forEach(b=>b.onclick=()=>openView(k,id,+b.dataset.dview));
+ $('dclose').onclick=()=>$('detdlg').close();
+ $('dedit').onclick=()=>{$('detdlg').close();openForm(k,id)};
+ if($('dpic'))$('dpic').onclick=()=>{$('detdlg').close();camToItem(k,id)};
+ $('detdlg').showModal()}
+$('detdlg').addEventListener('click',e=>{if(e.target===$('detdlg'))$('detdlg').close()});
 function closeDlg(){dlgState=null;if($('dlg').open)$('dlg').close()}
 $('dlg').addEventListener('close',()=>{dlgState=null;render()});
 
