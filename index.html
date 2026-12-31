@@ -284,7 +284,8 @@ const S={
   ['photos','Photos','photos'],['receiptId','Receipt','receipt'],['notes','Notes','textarea']]},
  range:{noun:'Therapy Day',col:'gear',grp:'range',fields:[
   ['date','Therapy Day date','date'],['fits','Firearm used','firearm'],['ammoId','Ammo used','ammopick'],['rounds','Rounds fired','number'],
-  ['targetId','Targets used','targetpick'],['targetsUsed','How many targets','number'],['cleanId','Cleaning supply used up','cleanpick'],['cleanUsed','How many used up','number'],
+  ['targetsUsed','Targets used','number'],['staplesUsed','Staples used','number'],['cleanId','Cleaning supply used up','cleanpick'],['cleanUsed','How many used up','number'],
+  ['misc','Misc expenses (one per line, like: Range fee 25)','textarea'],
   ['distance','Distance (yards)','text'],['group','Group size','text'],['place','Range or place','text'],
   ['photos','Photos of the target','photos'],['notes','Notes','textarea']]},
  ammo:{noun:'ammo',col:'ammo',fields:[
@@ -313,7 +314,7 @@ const STORED=['firearms','gear','ammo','cleaning'];
 const D={firearms:[],ammo:[],gear:[],cleaning:[],receipts:[]};
 const loaded={};
 let db=null,assets=null,downloads=null,tab='firearms',dlgState=null,lastDel=null;
-let alertCfg={defaultAt:100,at:{}};
+let alertCfg={defaultAt:100,at:{}},thCfg={targetCost:null,stapleCost:null};
 
 const ckey=c=>String(c||'').replace(/\W/g,'').toLowerCase()||'unknown';
 const isWay=a=>a.status==='Ordered'||a.status==='Shipped';
@@ -427,7 +428,7 @@ function card(k,o){
   extra=picStrip(o);
  }else if(k==='range'){
   title=[o.date?fmtDate(o.date):'',o.fits?gunName(o.fits):''].filter(Boolean).join(' · ')||'Therapy Day';
-  meta=[o.rounds?`<span><b>${num(o.rounds).toLocaleString()}</b> rounds</span>`:'',o.ammoId?`<span>${esc(refName('ammopick',o.ammoId))}</span>`:o.ammo?`<span>${esc(o.ammo)}</span>`:'',o.targetsUsed?`<span>${num(o.targetsUsed)} × ${esc(refName('targetpick',o.targetId)||'target')}</span>`:o.name?`<span>${esc(o.name)}</span>`:'',o.cleanUsed?`<span>${num(o.cleanUsed)} × ${esc(refName('cleanpick',o.cleanId))}</span>`:'',useCost(o)?`<span>Cost <b>${money(useCost(o))}</b></span>`:'',o.distance?`<span>${esc(o.distance)} yd</span>`:'',o.group?`<span>Group <b>${esc(o.group)}</b></span>`:'',o.place?`<span>${esc(o.place)}</span>`:''];
+  meta=[o.rounds?`<span><b>${num(o.rounds).toLocaleString()}</b> rounds</span>`:'',o.ammoId?`<span>${esc(refName('ammopick',o.ammoId))}</span>`:o.ammo?`<span>${esc(o.ammo)}</span>`:'',o.targetsUsed?`<span>${num(o.targetsUsed)} target${num(o.targetsUsed)===1?'':'s'}</span>`:'',o.staplesUsed?`<span>${num(o.staplesUsed)} staple${num(o.staplesUsed)===1?'':'s'}</span>`:'',o.costMisc?`<span>Misc ${money(o.costMisc)}</span>`:'',o.cleanUsed?`<span>${num(o.cleanUsed)} × ${esc(refName('cleanpick',o.cleanId))}</span>`:'',useCost(o)?`<span>Cost <b>${money(useCost(o))}</b></span>`:'',o.distance?`<span>${esc(o.distance)} yd</span>`:'',o.group?`<span>Group <b>${esc(o.group)}</b></span>`:'',o.place?`<span>${esc(o.place)}</span>`:''];
   extra=picStrip(o);
  }else if(k==='targets'){
   title=o.name||'Target';
@@ -549,7 +550,7 @@ function vidThumb(f){return new Promise(res=>{try{const v=document.createElement
  v.onloadeddata=()=>{try{v.currentTime=Math.min(0.5,(v.duration||1)/2)}catch(e){done('')}};
  v.onseeked=()=>{try{const sc=Math.min(1,480/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);c.getContext('2d').drawImage(v,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',.7))}catch(e){done('')}};
  v.onerror=()=>done('');setTimeout(()=>done(''),5000);v.src=u}catch(e){res('')}})}
-const APPV='22';
+const APPV='23';
 const mb=f=>(f.size/1048576).toFixed(1)+' MB';
 // Apple photos (HEIC) are turned into JPEG so every browser can show and read them.
 const HEIC2ANY='https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
@@ -804,7 +805,7 @@ function fmtVal(k,key,type,v,o){if(v==null||v==='')return'';
 function openDetail(k,id){const o=D[S[k].col].find(x=>x.id===id);if(!o)return;
  const rows=[];for(const[key,lab,type]of S[k].fields){if(type==='photos'||key==='notes'||key==='items')continue;const v=fmtVal(k,key,type,o[key],o);if(v)rows.push(`<dt>${esc(lab)}</dt><dd>${v}</dd>`)}
  let extra='';
- if(k==='range'){if(o.costAmmo)rows.push('<dt>Ammo cost</dt><dd>'+money(o.costAmmo)+'</dd>');if(o.costTargets)rows.push('<dt>Targets cost</dt><dd>'+money(o.costTargets)+'</dd>');if(o.costClean)rows.push('<dt>Cleaning cost</dt><dd>'+money(o.costClean)+'</dd>');if(useCost(o))rows.push('<dt>Total cost</dt><dd><b>'+money(useCost(o))+'</b></dd>')}
+ if(k==='range'){if(o.costAmmo)rows.push('<dt>Ammo cost</dt><dd>'+money(o.costAmmo)+'</dd>');if(o.costTargets)rows.push('<dt>Targets cost</dt><dd>'+money(o.costTargets)+'</dd>');if(o.costStaples)rows.push('<dt>Staples cost</dt><dd>'+money(o.costStaples)+'</dd>');if(o.costMisc)rows.push('<dt>Misc cost</dt><dd>'+money(o.costMisc)+'</dd>');if(o.costClean)rows.push('<dt>Cleaning cost</dt><dd>'+money(o.costClean)+'</dd>');if(useCost(o))rows.push('<dt>Total cost</dt><dd><b>'+money(useCost(o))+'</b></dd>')}
  if(k==='ammo'){const pr1=perRound(o);if(ammoPaid(o))rows.push(`<dt>Total paid</dt><dd>${money(ammoPaid(o))}</dd>`);if(pr1)rows.push(`<dt>Per round</dt><dd>${pr(pr1)}</dd>`)}
  if(k==='firearms'){const on=g=>D.gear.filter(x=>x.fits===o.id&&grpOf(x)===g),tot=l=>l.reduce((t,x)=>t+num(x.price)*(num(x.qty)||1),0),sc=on('scope'),ac=on('acc');
   const lst=(l,h)=>l.length?`<div class="dsec"><h3>${h} (${l.length}) · ${money(tot(l))||'$0.00'}</h3><div class="dlist">${l.map(x=>`<div class="r"><span>${esc(x.name||'')}${num(x.qty)>1?' × '+num(x.qty):''}${x.serial?' · SN '+esc(x.serial):''}</span><span>${money(num(x.price)*(num(x.qty)||1))}</span></div>`).join('')}</div></div>`:'';
@@ -871,7 +872,8 @@ let rMonth=today().slice(0,7),rDay=null;
 const ammoLabel=a=>[a.caliber,a.brand,a.line,a.grain&&a.grain+' gr'].filter(Boolean).join(' ')||'Ammo';
 function refName(type,id){if(!id)return'';if(type==='ammopick'){const a=D.ammo.find(x=>x.id===id);return a?ammoLabel(a):''}const x=(type==='cleanpick'?D.cleaning:D.gear).find(y=>y.id===id);return x?(x.name||''):''}
 const unitCost=x=>{if(!x||!num(x.price))return 0;return num(x.price)/(num(x.bought)||1)};
-const useCost=o=>num(o.costAmmo)+num(o.costTargets)+num(o.costClean);
+const miscLines=t=>String(t||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*?)[\s:–-]*\$?\s*(\d[\d,]*(?:\.\d{1,2})?)\s*$/);return m?{d:m[1].trim()||'Misc',a:parseFloat(m[2].replace(/,/g,''))}:{d:l,a:0}});
+const useCost=o=>num(o.costAmmo)+num(o.costTargets)+num(o.costStaples)+num(o.costClean)+num(o.costMisc);
 async function rangeApply(prev,next){
  // Take back what the old entry used, then take out what this one uses.
  const A=prev&&prev.applied||{},adj={};const add=(col,id,key,n)=>{if(!id||!n)return;const k=col+'|'+id+'|'+key;adj[k]=(adj[k]||0)+n};
@@ -879,9 +881,9 @@ async function rangeApply(prev,next){
  const r=Math.max(0,Math.round(num(next.rounds))),tu=Math.max(0,Math.round(num(next.targetsUsed))),cu=Math.max(0,num(next.cleanUsed));
  const am=D.ammo.find(x=>x.id===next.ammoId),tg=D.gear.find(x=>x.id===next.targetId),cl=D.cleaning.find(x=>x.id===next.cleanId);
  if(next.date!==undefined||Object.keys(next).length){
-  add('ammo',am&&am.id,'qty',-r);add('firearms',next.fits&&!String(next.fits).startsWith('cat:')?next.fits:null,'rounds',r);add('gear',tg&&tg.id,'qty',-tu);add('cleaning',cl&&cl.id,'qty',-cu);
-  next.costAmmo=am&&r?Math.round(r*perRound(am)*100)/100:null;next.costTargets=tg&&tu?Math.round(tu*unitCost(tg)*100)/100:null;next.costClean=cl&&cu?Math.round(cu*unitCost(cl)*100)/100:null;
-  next.applied={a:am&&r?am.id:null,r,g:next.fits&&!String(next.fits).startsWith('cat:')?next.fits:null,t:tg&&tu?tg.id:null,tu,c:cl&&cu?cl.id:null,cu}}
+  add('ammo',am&&am.id,'qty',-r);add('firearms',next.fits&&!String(next.fits).startsWith('cat:')?next.fits:null,'rounds',r);add('cleaning',cl&&cl.id,'qty',-cu);
+  next.costAmmo=am&&r?Math.round(r*perRound(am)*100)/100:null;next.costTargets=tu&&num(thCfg.targetCost)?Math.round(tu*num(thCfg.targetCost)*100)/100:null;const su=Math.max(0,Math.round(num(next.staplesUsed)));next.costStaples=su&&num(thCfg.stapleCost)?Math.round(su*num(thCfg.stapleCost)*100)/100:null;const mi=miscLines(next.misc).reduce((t,x)=>t+x.a,0);next.costMisc=mi?Math.round(mi*100)/100:null;next.costClean=cl&&cu?Math.round(cu*unitCost(cl)*100)/100:null;
+  next.applied={a:am&&r?am.id:null,r,g:next.fits&&!String(next.fits).startsWith('cat:')?next.fits:null,t:null,tu:0,c:cl&&cu?cl.id:null,cu}}
  const kk={ammo:'ammo',firearms:'firearms',gear:'gear',cleaning:'cleaning'};
  for(const[key,n]of Object.entries(adj)){if(!n)continue;const[col,id,f]=key.split('|');const x=D[col].find(y=>y.id===id);if(!x)continue;
   const v=Math.max(0,Math.round((num(x[f])+n)*100)/100);const k=col==='gear'?kOf('gear',x):kk[col];await save(k,id,{[f]:v},'')}}
@@ -893,18 +895,25 @@ function rangePanel(){
   cells+=`<button type="button" data-rday="${ds}" class="${v?'has':''}${rDay===ds?' sel':''}" aria-label="${ds}"><b>${d}</b>${v?`<span>${v.r.toLocaleString()} rds</span><span>${money(v.c)}</span>`:''}</button>`}
  let day='';if(rDay){const L=R.filter(o=>o.date===rDay),rr=L.reduce((t,o)=>t+num(o.rounds),0),cc=L.reduce((t,o)=>t+useCost(o),0);
   const left=[...new Set(L.map(o=>o.ammoId).filter(Boolean))].map(id=>{const a=D.ammo.find(x=>x.id===id);const used=L.filter(o=>o.ammoId===id).reduce((t,o)=>t+num(o.rounds),0);return a?`<div><b>${used.toLocaleString()}</b>${esc(ammoLabel(a))} used · ${num(a.qty).toLocaleString()} left</div>`:''}).join('');
-  const tl=[...new Set(L.map(o=>o.targetId).filter(Boolean))].map(id=>{const t=D.gear.find(x=>x.id===id);const used=L.filter(o=>o.targetId===id).reduce((s,o)=>s+num(o.targetsUsed),0);return t?`<div><b>${used}</b>${esc(t.name||'Targets')} used · ${num(t.qty)} left</div>`:''}).join('');
+  const tu=L.reduce((t,o)=>t+num(o.targetsUsed),0),su=L.reduce((t,o)=>t+num(o.staplesUsed),0),mc2=L.reduce((t,o)=>t+num(o.costMisc),0);
+  const tl=(tu?`<div><b>${tu}</b>targets used</div>`:'')+(su?`<div><b>${su}</b>staples used</div>`:'')+(mc2?`<div><b>${money(mc2)}</b>misc expenses</div>`:'');
   day=`<div class="dsec"><div class="rtop"><h3>${fmtDate(rDay)}</h3><span><button type="button" class="pri" data-raddday="${rDay}">Log for this day</button> <button type="button" class="ghost" data-rclear="1">Show all days</button></span></div><div class="rtot"><div><b>${rr.toLocaleString()}</b>rounds that day</div><div><b>${money(cc)||'$0.00'}</b>cost that day</div>${left}${tl}</div></div>`}
- const allR=R.reduce((t,o)=>t+num(o.rounds),0),ua=R.reduce((t,o)=>t+num(o.costAmmo),0),ut=R.reduce((t,o)=>t+num(o.costTargets),0),uc=R.reduce((t,o)=>t+num(o.costClean),0);
+ const allR=R.reduce((t,o)=>t+num(o.rounds),0),ua=R.reduce((t,o)=>t+num(o.costAmmo),0),ut=R.reduce((t,o)=>t+num(o.costTargets),0),us=R.reduce((t,o)=>t+num(o.costStaples),0),um=R.reduce((t,o)=>t+num(o.costMisc),0),uc=R.reduce((t,o)=>t+num(o.costClean),0);
  const ba=D.ammo.reduce((t,a)=>t+ammoPaid(a),0),bt=D.gear.filter(x=>grpOf(x)==='target').reduce((t,x)=>t+num(x.price),0),bc=D.cleaning.reduce((t,x)=>t+num(x.price),0);
  const mn=first.toLocaleDateString(undefined,{month:'long',year:'numeric'});
- return `<section class="cal"><div class="rtop"><h2>Therapy Day calendar</h2><span><button type="button" class="ghost" data-rmon="-1" aria-label="Previous month">‹</button> <b>${esc(mn)}</b> <button type="button" class="ghost" data-rmon="1" aria-label="Next month">›</button></span></div><p class="note">Tap a day to see what you used and what it cost. ${mn}: ${mr.toLocaleString()} rounds, ${money(mc)||'$0.00'}.</p><div class="rcal">${cells}</div>${day}</section>
- <section class="spend"><h2>Expendables</h2><div class="rtot"><div><b>${allR.toLocaleString()}</b>rounds fired</div><div><b>${money(ua)||'$0.00'}</b>ammo used</div><div><b>${money(ut)||'$0.00'}</b>targets used</div><div><b>${money(uc)||'$0.00'}</b>cleaning used</div><div><b>${money(ua+ut+uc)||'$0.00'}</b>used in all</div></div><p class="note">Bought so far: ammo ${money(ba)||'$0.00'}, targets ${money(bt)||'$0.00'}, cleaning ${money(bc)||'$0.00'}, ${money(ba+bt+bc)||'$0.00'} in all.</p></section>`}
+ return `<section class="cal"><div class="rtop"><h2>Therapy Day calendar</h2><button type="button" class="ghost" data-thcost="1">Cost estimates</button><span><button type="button" class="ghost" data-rmon="-1" aria-label="Previous month">‹</button> <b>${esc(mn)}</b> <button type="button" class="ghost" data-rmon="1" aria-label="Next month">›</button></span></div><p class="note">Tap a day to see what you used and what it cost. ${mn}: ${mr.toLocaleString()} rounds, ${money(mc)||'$0.00'}.</p><div class="rcal">${cells}</div>${day}</section>
+ <section class="spend"><h2>Expendables</h2><div class="rtot"><div><b>${allR.toLocaleString()}</b>rounds fired</div><div><b>${money(ua)||'$0.00'}</b>ammo used</div><div><b>${money(ut)||'$0.00'}</b>targets used</div><div><b>${money(us)||'$0.00'}</b>staples used</div><div><b>${money(uc)||'$0.00'}</b>cleaning used</div><div><b>${money(um)||'$0.00'}</b>misc expenses</div><div><b>${money(ua+ut+us+uc+um)||'$0.00'}</b>used in all</div></div><p class="note">Your estimates: ${num(thCfg.targetCost)?money(thCfg.targetCost)+' a target':'no target cost set'}, ${num(thCfg.stapleCost)?money(thCfg.stapleCost)+' a staple':'no staple cost set'}. <button type="button" class="linkbtn" data-thcost="1">Set cost estimates</button></p><p class="note">Bought so far: ammo ${money(ba)||'$0.00'}, targets ${money(bt)||'$0.00'}, cleaning ${money(bc)||'$0.00'}, ${money(ba+bt+bc)||'$0.00'} in all.</p></section>`}
 $('view').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.rmon){const[y,m]=rMonth.split('-').map(Number),d=new Date(y,m-1+(+b.dataset.rmon),1);rMonth=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render()}
  else if(b.dataset.rday){rDay=rDay===b.dataset.rday?null:b.dataset.rday;render()}
  else if(b.dataset.rclear){rDay=null;render()}
- else if(b.dataset.raddday)openForm('range',null,{date:b.dataset.raddday})});
+ else if(b.dataset.raddday)openForm('range',null,{date:b.dataset.raddday})
+ else if(b.dataset.thcost)openThCost()});
+function openThCost(){dlgState={mode:'th'};
+ $('frm').innerHTML=`<h2>Therapy Day cost estimates</h2><p class="note">Mail Call multiplies these by how many you use each Therapy Day. Changing them affects days you save from now on.</p><div class="grid2"><label><span>Cost per target</span><input id="th_t" type="number" step="any" inputmode="decimal" value="${thCfg.targetCost??''}" placeholder="0.50"></label><label><span>Cost per staple</span><input id="th_s" type="number" step="any" inputmode="decimal" value="${thCfg.stapleCost??''}" placeholder="0.01"></label></div><p id="ferr" class="note"></p><div class="dlgacts"><button type="button" class="ghost" id="fcancel">Cancel</button><button type="submit" class="pri" id="fsave">Save</button></div>`;
+ $('fcancel').onclick=closeDlg;
+ $('frm').onsubmit=async ev=>{ev.preventDefault();try{if(!db)throw new Error('your log isn’t connected yet');const v=id=>$(id).value===''?null:Math.max(0,num($(id).value));await db.collection('settings').doc('therapy').set({targetCost:v('th_t'),stapleCost:v('th_s'),updated:Date.now()});toast('Cost estimates saved');closeDlg()}catch(e){$('ferr').textContent='That didn’t save: '+(e?.message||'try again')}};
+ $('dlg').showModal()}
 function closeDlg(){dlgState=null;if($('dlg').open)$('dlg').close()}
 $('dlg').addEventListener('close',()=>{dlgState=null;render()});
 
@@ -1029,7 +1038,7 @@ function start(hd){
     if(!$('dlg').open)render();else stats();
    },e=>{clearTimeout(timer);loaded[k]=1;$('sync').textContent='Your log can’t load right now.';render()});
   }
-  db.collection('settings').onSnapshot(s=>{const d=s.docs.find(x=>x.id==='alerts');alertCfg={defaultAt:100,at:{},...(d?d.data():{})};if(!$('dlg').open)render();else stats()},()=>{});
+  db.collection('settings').onSnapshot(s=>{const d=s.docs.find(x=>x.id==='alerts'),th=s.docs.find(x=>x.id==='therapy');thCfg={targetCost:null,stapleCost:null,...(th?th.data():{})};alertCfg={defaultAt:100,at:{},...(d?d.data():{})};if(!$('dlg').open)render();else stats()},()=>{});
   if(hd?.dlg?.mode==='form')setTimeout(()=>openForm(hd.dlg.k,hd.dlg.id,hd.dlg.vals),800);
  });
  if(WEB){assets={upload:(f,k)=>DS.upload(f,k)};downloads=webDl}
